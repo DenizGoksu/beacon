@@ -112,6 +112,7 @@ final class ActivityCenter: ObservableObject {
     /// Erişilebilirlik izni (sistem göstergesini gizlemek için).
     @Published private(set) var keyPermission = MediaKeyInterceptor.hasPermission
     @Published private(set) var headphoneStatus: HeadphoneStatus?
+    private var headphoneRefreshedAt: Date?
 
     private let prefs: Preferences
     private let audio = AudioOutputMonitor()
@@ -327,20 +328,37 @@ final class ActivityCenter: ObservableObject {
         }
     }
 
-    /// Müzik sekmesindeki kulaklık pillerini günceller.
+    /// Ses çıkışı Bluetooth kulaklıksa adını hemen, pillerini (izin verildiyse) okuyunca gösterir.
+    /// Pil bildirmeyen kulaklıklarda yalnızca ad görünür.
     func refreshHeadphoneStatus() {
-        guard prefs.headphoneBattery, let device = audio.device, device.isBluetooth,
-              let bluetoothDevice = HeadphoneBattery.connectedDevice(forAudioDeviceNamed: device.name) else {
+        guard let device = audio.device, device.isBluetooth else {
             headphoneStatus = nil
             return
         }
         let name = device.name
         let kind = HeadphoneKind(name: name)
+        headphoneRefreshedAt = Date()
+        let known = headphoneStatus?.name == name ? headphoneStatus?.battery ?? HeadphoneBatteryLevels() : HeadphoneBatteryLevels()
+        if headphoneStatus?.name != name { headphoneStatus = HeadphoneStatus(name: name, kind: kind, battery: known) }
+        guard prefs.headphoneBattery,
+              let bluetoothDevice = HeadphoneBattery.connectedDevice(forAudioDeviceNamed: name) else {
+            headphoneStatus = HeadphoneStatus(name: name, kind: kind, battery: HeadphoneBatteryLevels())
+            return
+        }
         let direct = HeadphoneBattery.levels(of: bluetoothDevice)
         HeadphoneBatteryReport.fetch(address: bluetoothDevice.addressString ?? "") { [weak self] report in
+            // Bu arada çıkış değiştiyse eski kulaklığın bilgisini yazma.
+            guard let self, self.audio.device?.name == name else { return }
             let merged = (direct ?? HeadphoneBatteryLevels()).filling(from: report)
-            self?.headphoneStatus = merged.isEmpty ? nil : HeadphoneStatus(name: name, kind: kind, battery: merged)
+            self.headphoneStatus = HeadphoneStatus(name: name, kind: kind, battery: merged.isEmpty ? known : merged)
         }
+    }
+
+    /// Ada açılırken: pil seviyeleri bir dakikadan eskiyse yeniden okur.
+    func refreshHeadphoneStatusIfStale() {
+        guard !PreviewRenderer.isRendering else { return }
+        if let last = headphoneRefreshedAt, Date().timeIntervalSince(last) < 60 { return }
+        refreshHeadphoneStatus()
     }
 
     // MARK: AirDrop

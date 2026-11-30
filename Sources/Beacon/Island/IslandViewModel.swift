@@ -250,6 +250,7 @@ final class IslandViewModel: ObservableObject {
         guard !isExpanded else { return }
         if visibleTab == .calendar { features.calendar.requestAccess() }
         withAnimation(Design.open) { isExpanded = true }
+        activities.refreshHeadphoneStatusIfStale()
         if prefs.hapticsEnabled { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
     }
 

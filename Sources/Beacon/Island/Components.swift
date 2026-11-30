@@ -375,6 +375,65 @@ struct BatteryRing: View {
     }
 }
 
+/// Boşta ekranında, hava durumunun altında tek satır kulaklık özeti:
+/// "AirPods Pro · ◔ %80 · kutu ◔ %64". İki kulaklık birbirine yakınsa tek değer gösterilir.
+struct HeadphoneSummary: View {
+    let status: HeadphoneStatus
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: status.kind.symbol)
+                .foregroundStyle(Design.primaryText)
+                .frame(width: 20)
+            Text(status.name)
+                .foregroundStyle(Design.secondaryText)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(-1)
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                Text("·").foregroundStyle(Design.tertiaryText)
+                if let label = part.label {
+                    Text(label).foregroundStyle(Design.tertiaryText)
+                }
+                ProgressRing(fraction: Double(part.level) / 100, tint: Self.tint(part.level), diameter: 11, lineWidth: 2)
+                Text(part.text).foregroundStyle(Design.primaryText).monospacedDigit()
+            }
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .help(helpText)
+    }
+
+    private struct Part { let label: String?; let level: Int; let text: String }
+
+    private var parts: [Part] {
+        let b = status.battery
+        var result: [Part] = []
+        switch (b.left, b.right) {
+        case let (l?, r?) where abs(l - r) <= 5:
+            result.append(Part(label: nil, level: min(l, r), text: Self.percent(min(l, r))))
+        case let (l?, r?):
+            result.append(Part(label: nil, level: min(l, r), text: L.t("%\(l) / %\(r)", "\(l)% / \(r)%")))
+        case let (l?, nil):
+            result.append(Part(label: L.t("sol", "left"), level: l, text: Self.percent(l)))
+        case let (nil, r?):
+            result.append(Part(label: L.t("sağ", "right"), level: r, text: Self.percent(r)))
+        case (nil, nil):
+            if let single = b.single { result.append(Part(label: nil, level: single, text: Self.percent(single))) }
+        }
+        if let c = b.caseLevel { result.append(Part(label: L.t("kutu", "case"), level: c, text: Self.percent(c))) }
+        return result
+    }
+
+    private var helpText: String {
+        BatteryRing.chips(for: status.battery, kind: status.kind)
+            .map { "\($0.label): \($0.level.map(Self.percent) ?? "–")" }
+            .joined(separator: " · ")
+    }
+
+    static func percent(_ value: Int) -> String { L.t("%\(value)", "\(value)%") }
+    static func tint(_ level: Int) -> Color { level <= 20 ? Design.warning : Design.charging }
+}
+
 /// Pil simgesi (şarj kartı).
 struct BatteryGlyph: View {
     let level: Int

@@ -82,7 +82,8 @@ enum PreviewRenderer {
 
         // Müzik
         playing(); closed(); render("1-compact")
-        activities.forcePreviewHeadphones(HeadphoneStatus(name: "AirPods Pro", kind: .airPodsPro, battery: buds))
+        let budsName = tr ? "Deniz'in AirPods Pro'su" : "Deniz's AirPods Pro"
+        activities.forcePreviewHeadphones(HeadphoneStatus(name: budsName, kind: .airPodsPro, battery: buds))
         expanded(.music); render("2-expanded-playing")
         activities.forcePreviewHeadphones(nil)
         playing(false, art: blueArt); expanded(.music); render("3-expanded-paused")
@@ -149,6 +150,14 @@ enum PreviewRenderer {
         features.weather.applyPreview(WeatherNow(city: tr ? "İstanbul" : "London", temperature: 18, code: 2, isDay: true))
         player.applyPreview(source: .spotify, track: nil, playing: false, position: 0, artwork: nil)
         expanded(.music); render("21-idle-weather")
+        activities.forcePreviewHeadphones(HeadphoneStatus(name: budsName, kind: .airPodsPro,
+                                                          battery: HeadphoneBatteryLevels(left: 82, right: 79, caseLevel: 64, single: nil)))
+        expanded(.music); render("43-idle-headphones")
+        activities.forcePreviewHeadphones(HeadphoneStatus(name: "Sony WH-1000XM6", kind: .generic, battery: HeadphoneBatteryLevels()))
+        expanded(.music); render("44-idle-headphones-no-battery")
+        playing(); expanded(.music); render("45-playing-headphones-no-battery")
+        activities.forcePreviewHeadphones(nil)
+        player.applyPreview(source: .spotify, track: nil, playing: false, position: 0, artwork: nil)
         playing()
 
         // Görünüm

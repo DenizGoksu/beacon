@@ -60,7 +60,7 @@ struct ExpandedView: View {
             if player.hasTrack {
                 ExpandedPlayerView(player: player, activities: model.activities, prefs: prefs)
             } else {
-                IdleView(player: player, weather: features.weather, prefs: prefs)
+                IdleView(player: player, activities: model.activities, weather: features.weather, prefs: prefs)
             }
         case .calendar: CalendarTabView(calendar: features.calendar)
         case .timer: TimerTabView(timer: features.pomodoro)

@@ -32,7 +32,7 @@ struct ExpandedPlayerView: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                if prefs.headphoneBattery, let status = activities.headphoneStatus {
+                if let status = activities.headphoneStatus {
                     headphones(status)
                         .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 }
@@ -63,15 +63,26 @@ struct ExpandedPlayerView: View {
         .animation(Design.content, value: activities.headphoneStatus)
     }
 
-    /// Kulaklık simgesi ve altında Sol · Sağ · Kutu halkaları.
+    /// Sağ üst: kulaklığın adı, altında (biliniyorsa) Sol · Sağ · Kutu halkaları.
     private func headphones(_ status: HeadphoneStatus) -> some View {
-        VStack(spacing: 2) {
-            Image(systemName: status.kind.symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Design.secondaryText)
-            HStack(spacing: 6) {
-                ForEach(BatteryRing.chips(for: status.battery, kind: status.kind), id: \.self) { chip in
-                    BatteryRing(level: chip.level, label: chip.label, diameter: 29)
+        let chips = prefs.headphoneBattery ? BatteryRing.chips(for: status.battery, kind: status.kind) : []
+        let showsRings = chips.contains { $0.level != nil }
+        return VStack(alignment: .trailing, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: status.kind.symbol)
+                    .font(.system(size: 11, weight: .semibold))
+                Text(status.name)
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .foregroundStyle(Design.secondaryText)
+            .frame(maxWidth: 200, alignment: .trailing)
+            if showsRings {
+                HStack(spacing: 6) {
+                    ForEach(chips, id: \.self) { chip in
+                        BatteryRing(level: chip.level, label: chip.label, diameter: 29)
+                    }
                 }
             }
         }
@@ -99,6 +110,7 @@ private struct ControlButtonStyle: ButtonStyle {
 /// Hiçbir şey çalmıyorken: büyük saat, varsa hava durumu; sağda oynatıcıları açma.
 struct IdleView: View {
     @ObservedObject var player: NowPlayingService
+    @ObservedObject var activities: ActivityCenter
     @ObservedObject var weather: WeatherService
     @ObservedObject var prefs: Preferences
 
@@ -110,15 +122,23 @@ struct IdleView: View {
                         .font(.system(size: 50, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Design.primaryText)
                 }
-                if prefs.weatherEnabled, let now = weather.current {
-                    HStack(spacing: 7) {
-                        Image(systemName: now.symbol).symbolRenderingMode(.multicolor)
-                        Text("\(Int(now.temperature.rounded()))°").foregroundStyle(Design.primaryText)
-                        Text("\(now.city) · \(now.summary)").foregroundStyle(Design.secondaryText)
+                VStack(alignment: .leading, spacing: 6) {
+                    if prefs.weatherEnabled, let now = weather.current {
+                        HStack(spacing: 7) {
+                            Image(systemName: now.symbol).symbolRenderingMode(.multicolor).frame(width: 20)
+                            Text("\(Int(now.temperature.rounded()))°").foregroundStyle(Design.primaryText)
+                            Text("\(now.city) · \(now.summary)").foregroundStyle(Design.secondaryText)
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
                     }
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
+                    if let headphones = activities.headphoneStatus {
+                        HeadphoneSummary(status: prefs.headphoneBattery ? headphones
+                                         : HeadphoneStatus(name: headphones.name, kind: headphones.kind, battery: HeadphoneBatteryLevels()))
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
                 }
+                .animation(Design.content, value: activities.headphoneStatus)
             }
             Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 10) {
