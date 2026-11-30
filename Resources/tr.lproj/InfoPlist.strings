@@ -1,0 +1,6 @@
+"NSAppleEventsUsageDescription" = "Beacon, çalan şarkıyı adada göstermek ve oynat/duraklat gibi kontroller için Spotify ve Müzik uygulamalarıyla iletişim kurar. Başka hiçbir uygulamaya erişmez.";
+"NSBluetoothAlwaysUsageDescription" = "Beacon, bağlı AirPods veya Beats kulaklığının pil seviyelerini adada göstermek için Bluetooth'u kullanır. Yalnızca pil bilgisi okunur; hiçbir cihaza bağlanılmaz. Bu özelliği Beacon ayarlarından kapatabilirsin.";
+"NSCalendarsFullAccessUsageDescription" = "Beacon, yaklaşan toplantılarını adada göstermek ve başlamadan önce hatırlatmak için takvimini yalnızca okur. Hiçbir etkinlik değiştirilmez ve bilgiler cihazdan çıkmaz.";
+"NSCameraUsageDescription" = "Beacon, kamera aynası sekmesinde \"Aynayı aç\" dediğinde görüntünü yalnızca adada göstermek için kamerayı kullanır. Görüntü hiçbir yere kaydedilmez ya da gönderilmez; ada kapanınca kamera durur.";
+"NSMicrophoneUsageDescription" = "Beacon, yapay zeka asistanına sesle soru sorduğunda söylediklerini yazıya dökmek için mikrofonu kullanır. Yalnızca sen dinlemeyi başlattığında açılır; ses kaydedilmez.";
+"NSSpeechRecognitionUsageDescription" = "Beacon, asistana sesle sorduğun soruyu yazıya dökmek için macOS'un konuşma tanımasını kullanır. Mümkünse tanıma Mac'in üzerinde yapılır; sağlayıcıya yalnızca yazı gönderilir.";

@@ -1,0 +1,6 @@
+"NSAppleEventsUsageDescription" = "Beacon talks to Spotify and Music to show the current track on the island and to play, pause and skip. It doesn't access any other app.";
+"NSBluetoothAlwaysUsageDescription" = "Beacon uses Bluetooth to show the battery levels of your connected AirPods or Beats on the island. It only reads battery info and never connects to a device. You can turn this off in Beacon settings.";
+"NSCalendarsFullAccessUsageDescription" = "Beacon reads your calendar to show upcoming meetings on the island and remind you before they start. It never changes events, and nothing leaves your Mac.";
+"NSCameraUsageDescription" = "Beacon uses the camera only when you open the mirror tab, to show you on the island. Nothing is recorded or sent anywhere, and the camera stops when the island closes.";
+"NSMicrophoneUsageDescription" = "Beacon uses the microphone to transcribe questions you ask the AI assistant by voice. It's on only while you're listening, and audio is never saved.";
+"NSSpeechRecognitionUsageDescription" = "Beacon uses macOS speech recognition to turn your spoken question into text. When possible it runs on your Mac; only the text is sent to the provider.";

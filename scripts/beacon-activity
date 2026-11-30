@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Beacon'da canlı etkinlik başlatır, günceller ya da bitirir.
+#
+#   beacon-activity start  <id> [--title METİN] [--subtitle METİN] [--symbol SF_SİMGE]
+#                            [--tint blue|green|orange|red|purple|pink|yellow|teal|gray]
+#                            [--progress 0-1 ya da 0-100] [--ttl SANİYE]
+#   beacon-activity update <id> [aynı seçenekler] [--alert]
+#   beacon-activity end    <id> [--subtitle METİN]
+#
+# Örnek:
+#   beacon-activity start build --title "Derleniyor" --symbol hammer.fill --progress 0
+#   beacon-activity update build --progress 0.6 --subtitle "Bağlanıyor…"
+#   beacon-activity end build --subtitle "Bitti"
+#
+# Uzun bir komutu sarmak için:
+#   beacon-activity run --title "Testler" -- swift test
+set -euo pipefail
+
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+# Her baytı %XX olarak kodlar; Türkçe karakterler ve boşluklar güvenle taşınır.
+encode() { printf '%s' "$1" | od -An -tx1 | tr -d ' \n' | sed 's/../%&/g'; }
+
+send() {
+    local path="$1" id="$2"; shift 2
+    local query="id=$(encode "$id")"
+    while (($#)); do
+        case "$1" in
+            --title|--subtitle|--symbol|--tint|--progress|--ttl)
+                [[ $# -ge 2 ]] || { echo "beacon-activity: $1 bir değer bekliyor" >&2; exit 2; }
+                query+="&${1#--}=$(encode "$2")"; shift 2 ;;
+            --alert) query+="&alert=1"; shift ;;
+            -h|--help) usage ;;
+            *) echo "beacon-activity: bilinmeyen seçenek: $1" >&2; usage 2 ;;
+        esac
+    done
+    # -g: Beacon'ı öne getirmeden gönder.
+    open -g "beacon://activity${path}?${query}"
+}
+
+[[ $# -ge 1 ]] || usage 2
+command="$1"; shift
+
+case "$command" in
+    start|update)
+        [[ $# -ge 1 ]] || usage 2
+        send "/${command}" "$@" ;;
+    end|stop)
+        [[ $# -ge 1 ]] || usage 2
+        send "/end" "$@" ;;
+    run)
+        # Komut çalışırken belirsiz ilerleme gösterir, bitince sonucu bildirir.
+        title="Komut"
+        while (($#)) && [[ "$1" != "--" ]]; do
+            case "$1" in
+                --title) title="$2"; shift 2 ;;
+                *) echo "beacon-activity: run için: --title METİN -- KOMUT" >&2; exit 2 ;;
+            esac
+        done
+        [[ "${1:-}" == "--" ]] && shift
+        [[ $# -ge 1 ]] || { echo "beacon-activity: çalıştırılacak komut yok" >&2; exit 2; }
+        id="run-$$"
+        send "/start" "$id" --title "$title" --subtitle "$1" --symbol terminal.fill --tint blue --ttl 86400
+        status=0
+        "$@" || status=$?
+        if [[ $status -eq 0 ]]; then
+            send "/end" "$id" --subtitle "Bitti ✓" --tint green --symbol checkmark.circle.fill
+        else
+            send "/end" "$id" --subtitle "Hata (çıkış kodu $status)" --tint red --symbol xmark.octagon.fill
+        fi
+        exit "$status" ;;
+    -h|--help|help) usage ;;
+    *) echo "beacon-activity: bilinmeyen komut: $command" >&2; usage 2 ;;
+esac

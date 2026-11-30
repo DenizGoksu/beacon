@@ -1,0 +1,59 @@
+# Bir sürüm etiketi (ör. v0.7.0) gönderildiğinde Beacon'ı doğrudan bu koddan
+# derler, DMG ve SHA-256 özetini GitHub sürümüne ekler. Derleme kaydı herkese
+# açıktır; böylece indirilen dosyanın bu koddan çıktığı doğrulanabilir.
+#
+# Aynı sürüme Sparkle'ın güncelleme listesi (appcast.xml) de eklenir; yüklü
+# uygulamalar yeni sürümü buradan öğrenir. DMG, SPARKLE_PRIVATE_KEY gizli
+# değeriyle imzalanır; imzası tutmayan güncellemeyi uygulama kurmaz.
+name: Sürüm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  SPARKLE_VERSION: "2.10.1"
+  SPARKLE_SHA256: "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sürüm etiketi Info.plist ile uyumlu mu
+        run: |
+          plist="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
+          test "v$plist" = "$GITHUB_REF_NAME" || { echo "Etiket $GITHUB_REF_NAME, Info.plist $plist"; exit 1; }
+
+      - name: DMG oluştur
+        run: ./scripts/make-dmg.sh
+
+      - name: Sparkle araçlarını indir
+        run: |
+          mkdir -p "$RUNNER_TEMP/sparkle"
+          curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" \
+            "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
+          echo "$SPARKLE_SHA256  $RUNNER_TEMP/sparkle.tar.xz" | shasum -a 256 -c -
+          tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
+
+      - name: Güncelleme listesi (appcast)
+        env:
+          SPARKLE_BIN: ${{ runner.temp }}/sparkle/bin
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          test -n "$SPARKLE_PRIVATE_KEY" || { echo "SPARKLE_PRIVATE_KEY gizli değeri eksik"; exit 1; }
+          ./scripts/make-appcast.sh
+
+      - name: Sürümü yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "build/Beacon-$version.dmg" "build/Beacon-$version.dmg.sha256" build/appcast.xml \
+            --title "Beacon $version" \
+            --notes "Kurulum: DMG'yi aç, Beacon'ı Uygulamalar'a sürükle. İlk açılışta sağ tık › Aç. SHA-256: \`$(cut -d' ' -f1 "build/Beacon-$version.dmg.sha256")\`"
