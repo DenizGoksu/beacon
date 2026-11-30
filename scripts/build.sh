@@ -20,6 +20,7 @@ BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
 
 echo "› Paketleniyor…"
 rm -rf "$APP"
+mkdir -p build && touch build/.metadata_never_index   # Spotlight ikinci Beacon göstermesin
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$CONTENTS/Frameworks" "$HELPER/Contents/MacOS"
 cp "$BIN/Beacon" "$CONTENTS/MacOS/Beacon"
 cp Resources/Info.plist "$CONTENTS/Info.plist"
