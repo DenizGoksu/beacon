@@ -43,6 +43,15 @@ enum SearchHotkey: String, CaseIterable, Identifiable {
         case .controlOptionSpace: return "⌃⌥ Space"
         }
     }
+
+    /// Başlıktaki rozet: "⌥ Boşluk".
+    var badge: String {
+        switch self {
+        case .off: return ""
+        case .optionSpace: return L.t("⌥ Boşluk", "⌥ Space")
+        case .controlOptionSpace: return L.t("⌃⌥ Boşluk", "⌃⌥ Space")
+        }
+    }
 }
 
 enum ClipboardHotkey: String, CaseIterable, Identifiable {

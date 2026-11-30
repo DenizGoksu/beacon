@@ -8,7 +8,10 @@ enum Design {
     /// Adanın kendisi; çentikle birleşmesi için saf siyah.
     static let island = Color.black
     /// Ada içindeki kartlar ve düğmeler.
-    static let card = Color.white.opacity(0.08)
+    static let card = Color(white: 0.085)
+    /// Kartların ince kenarı ve hap düğmelerin zemini.
+    static let cardStroke = Color.white.opacity(0.07)
+    static let pill = Color(white: 0.13)
     static let track = Color.white.opacity(0.16)
 
     static let primaryText = Color.white
@@ -31,19 +34,19 @@ enum Design {
     static let windowSize = CGSize(width: 680, height: 300)
 
     /// Kapalı adanın iki yanındaki "kulak" genişliği (müzik çalarken).
-    static let compactSideWidth: CGFloat = 36
+    static let compactSideWidth: CGFloat = 44
     /// Etkinlik kartlarında yanlardaki genişlik (ses, şarj…).
-    static let activitySideWidth: CGFloat = 46
+    static let activitySideWidth: CGFloat = 96
     /// Uzun kartların (kulaklık, takvim, AirDrop) genişliği.
-    static let activityTallWidth: CGFloat = 360
+    static let activityTallWidth: CGFloat = 380
     static let activityTallContentHeight: CGFloat = 60
     static let airDropContentHeight: CGFloat = 104
 
     /// Açık adanın boyutu (çentik yüksekliği hariç içerik alanı).
-    static let expandedWidth: CGFloat = 640
-    static let expandedContentHeight: CGFloat = 196
+    static let expandedWidth: CGFloat = 595
+    static let expandedContentHeight: CGFloat = 156
     /// Kenar boşluğu.
-    static let inset: CGFloat = 18
+    static let inset: CGFloat = 22
 
     /// Ada köşeleri: üstte çentiğe yapışan küçük ters kavis, altta büyük yarıçap.
     struct Corners: Equatable {
@@ -52,10 +55,10 @@ enum Design {
     }
 
     static let closedCorners = Corners(top: 6, bottom: 10)
-    static let compactCorners = Corners(top: 6, bottom: 12)
-    static let activityCorners = Corners(top: 8, bottom: 18)
-    static let tallActivityCorners = Corners(top: 10, bottom: 26)
-    static let expandedCorners = Corners(top: 14, bottom: 34)
+    static let compactCorners = Corners(top: 6, bottom: 11)
+    static let activityCorners = Corners(top: 6, bottom: 12)
+    static let tallActivityCorners = Corners(top: 8, bottom: 22)
+    static let expandedCorners = Corners(top: 10, bottom: 36)
 
     // MARK: Hareket
 

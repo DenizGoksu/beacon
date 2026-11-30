@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Açık ada: üstte sekme düğmeleri (çentiğin iki yanında), altta seçili sekme.
+/// Açık ada: üstte sekmeler (solda tek sıra) ve duruma göre sağ üst bilgi,
+/// altta seçili sekme.
 struct ExpandedView: View {
     @ObservedObject var model: IslandViewModel
     @ObservedObject var player: NowPlayingService
     @ObservedObject var prefs: Preferences
-    @State private var swipeAccumulator: CGFloat = 0
 
     var body: some View {
         let notch = model.geometry.notchSize
@@ -13,44 +13,41 @@ struct ExpandedView: View {
             header(notch: notch)
             content
                 .padding(.horizontal, Design.inset)
-                .padding(.bottom, 14)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 6)
+                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .id(model.visibleTab)
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .offset(x: CGFloat(model.tabDirection) * 24)),
                     removal: .opacity))
         }
-        .background(SwipeCatcher(enabled: prefs.swipeTabs && !model.tabScrollsHorizontally) { offset in
-            model.selectAdjacentTab(offset)
-        })
+        .background {
+            if !PreviewRenderer.isRendering {
+                SwipeCatcher(enabled: prefs.swipeTabs && !model.tabScrollsHorizontally) { offset in
+                    model.selectAdjacentTab(offset)
+                }
+            }
+        }
     }
 
     private func header(notch: CGSize) -> some View {
-        let tabs = model.tabs
-        let split = (tabs.count + 1) / 2
-        return HStack(spacing: 0) {
-            HStack(spacing: 2) {
-                ForEach(Array(tabs.prefix(split))) { tabButton($0) }
+        HStack(spacing: 0) {
+            HStack(spacing: 1) {
+                ForEach(model.tabs) { tab in
+                    Button { model.select(tab) } label: { Image(systemName: tab.symbol) }
+                        .buttonStyle(TabButtonStyle(selected: model.visibleTab == tab))
+                        .help(tab.title)
+                        .accessibilityLabel(tab.title)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: notch.width + 12)
-            HStack(spacing: 2) {
-                ForEach(Array(tabs.dropFirst(split))) { tabButton($0) }
-                Button { model.openSettings() } label: { Image(systemName: "gearshape.fill") }
-                    .buttonStyle(IslandButtonStyle(diameter: 26))
-                    .help(L.t("Beacon Ayarları", "Beacon Settings"))
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            Spacer(minLength: notch.width * 0.5)
+            HeaderAccessory(model: model, player: player, prefs: prefs,
+                            timer: model.features.pomodoro, shelf: model.features.shelf,
+                            clipboard: model.features.clipboard)
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 12)
+        .padding(.trailing, 16)
         .frame(height: max(notch.height, 30))
-    }
-
-    private func tabButton(_ tab: IslandTab) -> some View {
-        Button { model.select(tab) } label: { Image(systemName: tab.symbol) }
-            .buttonStyle(IslandButtonStyle(diameter: 26, filled: model.visibleTab == tab))
-            .help(tab.title)
-            .accessibilityLabel(tab.title)
     }
 
     @ViewBuilder
@@ -61,9 +58,9 @@ struct ExpandedView: View {
         case .assistant: AssistantTabView(model: model, assistant: features.assistant)
         case .music:
             if player.hasTrack {
-                ExpandedPlayerView(player: player, prefs: prefs)
+                ExpandedPlayerView(player: player, activities: model.activities, prefs: prefs)
             } else {
-                IdleView(model: model, player: player, calendar: features.calendar, weather: features.weather, prefs: prefs)
+                IdleView(player: player, weather: features.weather, prefs: prefs)
             }
         case .calendar: CalendarTabView(calendar: features.calendar)
         case .timer: TimerTabView(timer: features.pomodoro)
@@ -72,6 +69,99 @@ struct ExpandedView: View {
         case .history: HistoryTabView(model: model, clipboard: features.clipboard, screenshots: features.screenshots)
         case .mirror: MirrorTabView(mirror: features.mirror)
         }
+    }
+}
+
+/// Sekme simgesi: seçiliyse beyaz ve koyu gri dairede, değilse gri.
+private struct TabButtonStyle: ButtonStyle {
+    let selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13.5, weight: .semibold))
+            .symbolRenderingMode(.monochrome)
+            .symbolVariant(.none)
+            // Saydam beyaz yerine opak gri: katmanlı simgelerde üst üste binip parlamasın.
+            .foregroundStyle(selected ? Color.white : Color(white: 0.6))
+            .frame(width: 22, height: 22)
+            .background(Circle().fill(Color.white.opacity(selected ? 0.16 : 0)).frame(width: 21, height: 21))
+            .contentShape(Circle())
+            .scaleEffect(configuration.isPressed ? 0.88 : 1)
+            .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// Başlığın sağı: sekmeye göre tarih, çalan uygulama, zamanlayıcı modu, kısayol…
+private struct HeaderAccessory: View {
+    @ObservedObject var model: IslandViewModel
+    @ObservedObject var player: NowPlayingService
+    @ObservedObject var prefs: Preferences
+    @ObservedObject var timer: PomodoroTimer
+    @ObservedObject var shelf: ShelfStore
+    @ObservedObject var clipboard: ClipboardHistory
+
+    var body: some View {
+        switch model.visibleTab {
+        case .music where player.hasTrack:
+            HStack(spacing: 8) {
+                if let icon = player.source?.appIcon {
+                    Image(nsImage: icon).resizable().frame(width: 15, height: 15)
+                }
+                Waveform(color: player.accent.readableOnDark(), isPlaying: player.isPlaying, maxHeight: 11, barWidth: 2.4)
+            }
+        case .music, .calendar:
+            Text(Date(), format: .dateTime.day().month(.wide).weekday(.abbreviated))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Design.secondaryText)
+        case .timer:
+            let tint = timer.mode == .work ? Design.focus : Design.rest
+            HStack(spacing: 6) {
+                Circle().fill(tint).frame(width: 6, height: 6)
+                Text(timer.mode == .work ? L.t("Odak", "Focus") : L.t("Mola", "Break"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Design.secondaryText)
+            }
+        case .shelf where !shelf.items.isEmpty:
+            Text(L.t("\(shelf.items.count) dosya", shelf.items.count == 1 ? "1 file" : "\(shelf.items.count) files"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Design.secondaryText)
+        case .search where prefs.searchHotkey != .off:
+            HotkeyBadge(text: prefs.searchHotkey.badge)
+        case .history:
+            HStack(spacing: 8) {
+                if prefs.clipboardHotkey != .off { HotkeyBadge(text: prefs.clipboardHotkey.title) }
+                HistorySegment(showScreenshots: $clipboard.showScreenshots)
+            }
+        default:
+            EmptyView()
+        }
+    }
+}
+
+/// "Pano | Görüntüler" seçici.
+private struct HistorySegment: View {
+    @Binding var showScreenshots: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            segment(L.t("Pano", "Clipboard"), selected: !showScreenshots) { showScreenshots = false }
+            segment(L.t("Görüntüler", "Screenshots"), selected: showScreenshots) { showScreenshots = true }
+        }
+        .padding(2)
+        .background(Capsule().fill(Design.card))
+    }
+
+    private func segment(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: { withAnimation(Design.content) { action() } }) {
+            Text(title)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(selected ? Design.primaryText : Design.secondaryText)
+                .padding(.horizontal, 9)
+                .frame(height: 19)
+                .background(Capsule().fill(Color.white.opacity(selected ? 0.14 : 0)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 

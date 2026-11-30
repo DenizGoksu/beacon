@@ -43,10 +43,22 @@ enum PreviewRenderer {
                 IslandView(model: model, player: player, activities: activities, prefs: prefs)
             }
             .frame(width: Design.windowSize.width, height: Design.windowSize.height)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = 2
-            guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
-                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else {
+            // ImageRenderer AppKit görünümlerini çizemiyor; pencerede olduğu gibi
+            // NSHostingView ile çiz ve geçişlerin oturması için biraz bekle.
+            let host = NSHostingView(rootView: view)
+            host.frame = CGRect(origin: .zero, size: Design.windowSize)
+            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = host
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            host.layoutSubtreeIfNeeded()
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+                print("✗ \(name)")
+                return
+            }
+            rep.size = host.bounds.size
+            host.cacheDisplay(in: host.bounds, to: rep)
+            guard let png = rep.representation(using: .png, properties: [:]) else {
                 print("✗ \(name)")
                 return
             }

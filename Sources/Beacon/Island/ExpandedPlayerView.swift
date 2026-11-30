@@ -1,141 +1,155 @@
 import SwiftUI
 
-/// Müzik sekmesi: kapak, şarkı bilgisi, ilerleme ve kontroller.
+/// Müzik sekmesi: parlayan kapak, şarkı bilgisi, varsa kulaklık pilleri,
+/// tam genişlikte ilerleme ve ortada kontroller.
 struct ExpandedPlayerView: View {
     @ObservedObject var player: NowPlayingService
+    @ObservedObject var activities: ActivityCenter
     @ObservedObject var prefs: Preferences
 
     var body: some View {
-        HStack(spacing: 16) {
-            Button { player.source?.open() } label: {
-                ArtworkView(image: player.artwork, size: 112, cornerRadius: 16)
-                    .shadow(color: player.accent.opacity(0.45), radius: 14, y: 6)
-            }
-            .buttonStyle(.plain)
-            .help(player.source.map { L.t("\($0.displayName) uygulamasını aç", "Open \($0.displayName)") } ?? "")
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 14) {
+                Button { player.source?.open() } label: {
+                    ArtworkView(image: player.artwork, size: 64, cornerRadius: 14)
+                        .shadow(color: player.accent.opacity(0.55), radius: 12)
+                }
+                .buttonStyle(.plain)
+                .help(player.source.map { L.t("\($0.displayName) uygulamasını aç", "Open \($0.displayName)") } ?? "")
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(player.track?.title ?? "")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Design.primaryText)
-                        Text(player.track?.artist ?? "")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Design.secondaryText)
-                    }
-                    .lineLimit(1)
-                    Spacer(minLength: 8)
-                    if let source = player.source, let icon = source.appIcon {
-                        Image(nsImage: icon).resizable().frame(width: 20, height: 20).opacity(0.85)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(player.track?.title ?? "")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Design.primaryText)
+                    Text(player.track?.artist ?? "")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(Design.secondaryText)
+                    if let album = player.track?.album, !album.isEmpty {
+                        Text(album)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Design.tertiaryText)
                     }
                 }
-                TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                    PlaybackProgress(duration: player.track?.duration ?? 0,
-                                     position: player.position(at: context.date),
-                                     accent: player.accent.readableOnDark()) { player.send(.seek($0)) }
+                .lineLimit(1)
+                Spacer(minLength: 8)
+                if prefs.headphoneBattery, let status = activities.headphoneStatus {
+                    headphones(status)
+                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 }
-                HStack(spacing: 18) {
-                    Spacer()
-                    Button { player.send(.previous) } label: { Image(systemName: "backward.fill") }
-                        .buttonStyle(IslandButtonStyle(diameter: 34))
-                    Button { player.send(.playPause) } label: {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                    .buttonStyle(IslandButtonStyle(diameter: 42, filled: true))
-                    Button { player.send(.next) } label: { Image(systemName: "forward.fill") }
-                        .buttonStyle(IslandButtonStyle(diameter: 34))
-                    Spacer()
+            }
+            .frame(height: 64)
+
+            TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                PlaybackProgress(duration: player.track?.duration ?? 0,
+                                 position: player.position(at: context.date),
+                                 accent: player.accent.readableOnDark()) { player.send(.seek($0)) }
+            }
+            .padding(.top, 18)
+
+            HStack(spacing: 46) {
+                Button { player.send(.previous) } label: { Image(systemName: "backward.fill") }
+                    .buttonStyle(ControlButtonStyle(size: 19))
+                Button { player.send(.playPause) } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(ControlButtonStyle(size: 24))
+                Button { player.send(.next) } label: { Image(systemName: "forward.fill") }
+                    .buttonStyle(ControlButtonStyle(size: 19))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 14)
+        }
+        .animation(Design.content, value: activities.headphoneStatus)
+    }
+
+    /// Kulaklık simgesi ve altında Sol · Sağ · Kutu halkaları.
+    private func headphones(_ status: HeadphoneStatus) -> some View {
+        VStack(spacing: 2) {
+            Image(systemName: status.kind.symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Design.secondaryText)
+            HStack(spacing: 6) {
+                ForEach(BatteryRing.chips(for: status.battery, kind: status.kind), id: \.self) { chip in
+                    BatteryRing(level: chip.level, label: chip.label, diameter: 29)
                 }
             }
         }
-        .frame(maxHeight: .infinity)
+        .help(status.name)
     }
 }
 
-/// Hiçbir şey çalmıyorken: saat, tarih, hava durumu ve sıradaki etkinlik.
+/// Oynatıcı kontrolleri: dairesiz, düz simge; üzerine gelince hafif parlar.
+private struct ControlButtonStyle: ButtonStyle {
+    let size: CGFloat
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(Design.primaryText)
+            .frame(width: 40, height: 32)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .scaleEffect(configuration.isPressed ? 0.88 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// Hiçbir şey çalmıyorken: büyük saat, varsa hava durumu; sağda oynatıcıları açma.
 struct IdleView: View {
-    @ObservedObject var model: IslandViewModel
     @ObservedObject var player: NowPlayingService
-    @ObservedObject var calendar: CalendarService
     @ObservedObject var weather: WeatherService
     @ObservedObject var prefs: Preferences
 
     var body: some View {
-        HStack(alignment: .center, spacing: 20) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
                 TimelineView(.everyMinute) { context in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(context.date, format: .dateTime.hour().minute())
-                            .font(.system(size: 40, weight: .semibold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(Design.primaryText)
-                        Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Design.secondaryText)
-                    }
+                    Text(context.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                        .font(.system(size: 50, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Design.primaryText)
                 }
-                if let now = weather.current {
-                    HStack(spacing: 6) {
+                if prefs.weatherEnabled, let now = weather.current {
+                    HStack(spacing: 7) {
                         Image(systemName: now.symbol).symbolRenderingMode(.multicolor)
-                        Text("\(Int(now.temperature.rounded()))° · \(now.summary) · \(now.city)").lineLimit(1)
+                        Text("\(Int(now.temperature.rounded()))°").foregroundStyle(Design.primaryText)
+                        Text("\(now.city) · \(now.summary)").foregroundStyle(Design.secondaryText)
                     }
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Design.secondaryText)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
                 }
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 10) {
-                if prefs.calendarEnabled, let next = calendar.events.first {
-                    nextEvent(next)
+                Text(L.t("Şu an bir şey çalmıyor", "Nothing is playing"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Design.secondaryText)
+                HStack(spacing: 8) {
+                    ForEach(Self.installedPlayers.filter(isEnabled), id: \.self) { source in
+                        Button { source.open() } label: {
+                            Label {
+                                Text(source.displayName)
+                            } icon: {
+                                if let icon = source.appIcon { Image(nsImage: icon).resizable().frame(width: 14, height: 14) }
+                            }
+                        }
+                        .buttonStyle(PillButtonStyle())
+                    }
                 }
-                nothingPlaying
+                if player.access.values.contains(.denied) {
+                    Button { SystemSettings.open(.automation) } label: {
+                        Label(L.t("Otomasyon izni gerekli", "Automation access needed"), systemImage: "exclamationmark.triangle.fill")
+                    }
+                    .buttonStyle(PillButtonStyle(tint: Design.warning))
+                }
             }
-            .frame(maxWidth: 260, alignment: .trailing)
         }
+        .padding(.horizontal, 8)
         .frame(maxHeight: .infinity)
     }
 
-    private func nextEvent(_ event: CalendarEvent) -> some View {
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 2).fill(event.color).frame(width: 3, height: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(event.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Design.primaryText).lineLimit(1)
-                Text(event.start, format: .dateTime.hour().minute())
-                    .font(.system(size: 11)).foregroundStyle(Design.secondaryText)
-            }
-            if let link = event.meetingLink { JoinButton(url: link) }
-        }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Design.card))
-    }
-
-    private var nothingPlaying: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            Text(L.t("Şu an bir şey çalmıyor", "Nothing is playing"))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Design.tertiaryText)
-            HStack(spacing: 6) {
-                ForEach(PlayerSource.allCases.filter { $0.isInstalled && isEnabled($0) }, id: \.self) { source in
-                    Button { source.open() } label: {
-                        HStack(spacing: 5) {
-                            if let icon = source.appIcon { Image(nsImage: icon).resizable().frame(width: 14, height: 14) }
-                            Text(source.displayName)
-                        }
-                    }
-                    .buttonStyle(PillButtonStyle())
-                }
-            }
-            if player.access.values.contains(.denied) {
-                Button {
-                    SystemSettings.open(.automation)
-                } label: {
-                    Label(L.t("Otomasyon izni gerekli", "Automation access needed"), systemImage: "exclamationmark.triangle.fill")
-                }
-                .buttonStyle(PillButtonStyle(tint: Design.warning))
-            }
-        }
-    }
+    static var installedPlayers: [PlayerSource] { PlayerSource.allCases.filter(\.isInstalled) }
 
     private func isEnabled(_ source: PlayerSource) -> Bool {
         switch source {

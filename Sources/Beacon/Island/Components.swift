@@ -43,7 +43,7 @@ struct IslandButtonStyle: ButtonStyle {
     }
 }
 
-/// Hap biçimli metinli düğme ("Katıl", "Rafa ekle"…).
+/// Hap biçimli metinli düğme ("Katıl", "AirDrop", "Temizle"…).
 struct PillButtonStyle: ButtonStyle {
     var tint: Color?
     var fullWidth = false
@@ -65,19 +65,45 @@ struct PillButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
+                .labelStyle(PillLabelStyle())
                 .lineLimit(1)
-                .foregroundStyle(tint != nil ? Color.black : Design.primaryText)
-                .padding(.horizontal, fullWidth ? 8 : 12)
-                .padding(.vertical, fullWidth ? 7 : 6)
+                .foregroundStyle(Design.primaryText)
+                .padding(.horizontal, 12)
+                .frame(height: 26)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
-                .background(Capsule().fill(tint ?? Color.white.opacity(hovering ? 0.2 : 0.12)))
-                .brightness(hovering && tint != nil ? 0.06 : 0)
+                .background(Capsule().fill(tint ?? Design.pill))
+                .overlay(Capsule().strokeBorder(tint == nil ? Design.cardStroke : .clear, lineWidth: 1))
+                .brightness(hovering ? 0.06 : 0)
                 .scaleEffect(configuration.isPressed ? 0.95 : 1)
                 .animation(.spring(response: 0.2, dampingFraction: 0.75), value: configuration.isPressed)
                 .contentShape(Capsule())
                 .onHover { hovering = $0 }
         }
+    }
+}
+
+/// Hap düğmede simge ile yazı arası.
+private struct PillLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 7) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+/// Başlık satırındaki kısayol rozeti ("⌥ Boşluk").
+struct HotkeyBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(Design.secondaryText)
+            .padding(.horizontal, 8)
+            .frame(height: 21)
+            .background(Capsule().fill(Design.card))
     }
 }
 
@@ -171,9 +197,9 @@ struct PlaybackProgress: View {
 
     var body: some View {
         let fraction = scrubFraction ?? (duration > 0 ? position / duration : 0)
-        HStack(spacing: 8) {
+        HStack(spacing: 14) {
             Text(Self.format(scrubFraction.map { $0 * duration } ?? position))
-                .frame(width: 34, alignment: .trailing)
+                .frame(width: 40, alignment: .leading)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Design.track)
@@ -196,10 +222,10 @@ struct PlaybackProgress: View {
             .frame(height: 12)
             .onHover { isHovering = $0 }
             Text("-" + Self.format(max(0, duration - (scrubFraction.map { $0 * duration } ?? position))))
-                .frame(width: 38, alignment: .leading)
+                .frame(width: 40, alignment: .trailing)
         }
-        .font(.system(size: 10, weight: .medium).monospacedDigit())
-        .foregroundStyle(Design.tertiaryText)
+        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+        .foregroundStyle(Design.secondaryText)
         .disabled(duration <= 0)
     }
 
@@ -290,14 +316,14 @@ struct PulsingDot: View {
 struct CardIcon: View {
     let symbol: String
     var tint: Color = Design.primaryText
-    var size: CGFloat = 34
+    var size: CGFloat = 36
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.46, weight: .semibold))
+            .font(.system(size: size * 0.44, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background(Circle().fill(tint.opacity(0.16)))
+            .background(Circle().fill(tint.opacity(0.15)))
     }
 }
 
@@ -305,25 +331,26 @@ struct CardIcon: View {
 struct BatteryRing: View {
     let level: Int?
     let label: String
+    var diameter: CGFloat = 29
 
     var body: some View {
         VStack(spacing: 3) {
             ZStack {
-                Circle().stroke(Design.track, lineWidth: 2.5)
+                Circle().stroke(Design.track, lineWidth: 3.5)
                 if let level {
                     Circle()
                         .trim(from: 0, to: CGFloat(level) / 100)
                         .stroke(level <= 20 ? Design.warning : Design.charging,
-                                style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                                style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 Text(level.map { "\($0)" } ?? "–")
-                    .font(.system(size: 9, weight: .bold).monospacedDigit())
+                    .font(.system(size: 9.5, weight: .bold).monospacedDigit())
                     .foregroundStyle(level == nil ? Design.tertiaryText : Design.primaryText)
             }
-            .frame(width: 26, height: 26)
+            .frame(width: diameter, height: diameter)
             Text(label)
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(Design.tertiaryText)
         }
     }
