@@ -36,25 +36,36 @@ final class BluetoothHeadphoneMonitor: NSObject {
         device.deviceClassMajor == kBluetoothDeviceClassMajorAudio
     }
 
-    @objc private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        guard Self.isAudioDevice(device) else { return }
+    // IOBluetooth bu bildirimleri CoreBluetooth'un arka plan kuyruğundan gönderir;
+    // bu yüzden işleyiciler ana aktöre ait değildir ve işi ana kuyruğa taşır.
+
+    @objc nonisolated private func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        guard device.deviceClassMajor == kBluetoothDeviceClassMajorAudio else { return }
+        nonisolated(unsafe) let device = device
+        DispatchQueue.main.async { [weak self] in self?.connected(device) }
+    }
+
+    private func connected(_ device: IOBluetoothDevice) {
+        guard isRunning else { return }
         if let disconnect = device.register(forDisconnectNotification: self, selector: #selector(deviceDisconnected(_:device:))) {
             disconnectNotifications.append(disconnect)
         }
         // Açılışta var olan bağlantılar için kart gösterme.
         guard Date().timeIntervalSince(startedAt) > 2 else { return }
-        handleConnect(device)
-    }
-
-    private func handleConnect(_ device: IOBluetoothDevice) {
         let name = device.name ?? L.t("Kulaklık", "Headphones")
         onConnect?(name, HeadphoneKind(name: name), device)
     }
 
-    @objc private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        notification.unregister()
-        disconnectNotifications.removeAll { $0 === notification }
-        guard Self.isAudioDevice(device) else { return }
-        onDisconnect?(device.name ?? L.t("Kulaklık", "Headphones"))
+    @objc nonisolated private func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        let isAudio = device.deviceClassMajor == kBluetoothDeviceClassMajorAudio
+        let name = device.name
+        nonisolated(unsafe) let notification = notification
+        DispatchQueue.main.async { [weak self] in
+            notification.unregister()
+            guard let self else { return }
+            self.disconnectNotifications.removeAll { $0 === notification }
+            guard isAudio, self.isRunning else { return }
+            self.onDisconnect?(name ?? L.t("Kulaklık", "Headphones"))
+        }
     }
 }
