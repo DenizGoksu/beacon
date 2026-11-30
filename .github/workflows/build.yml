@@ -1,0 +1,21 @@
+# Çekme isteklerinde ve elle başlatınca derler, testleri çalıştırır.
+# Depo gizliyken macOS dakikaları kotadan düştüğü için her gönderimde çalışmaz;
+# depo herkese açılınca `push: branches: [main]` eklenecek.
+name: Derleme
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testler
+        run: swift test
+      - name: Uygulama paketi
+        run: ./scripts/build.sh

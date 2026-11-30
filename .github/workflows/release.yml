@@ -20,7 +20,7 @@ env:
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -56,4 +56,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             "build/Beacon-$version.dmg" "build/Beacon-$version.dmg.sha256" build/appcast.xml \
             --title "Beacon $version" \
-            --notes "Kurulum: DMG'yi aç, Beacon'ı Uygulamalar'a sürükle. İlk açılışta sağ tık › Aç. SHA-256: \`$(cut -d' ' -f1 "build/Beacon-$version.dmg.sha256")\`"
+            --notes "Kurulum: DMG'yi aç, Beacon'ı Uygulamalar'a sürükle. İlk açılışta macOS uyarı verirse: Sistem Ayarları › Gizlilik ve Güvenlik › Yine de Aç. SHA-256: \`$(cut -d' ' -f1 "build/Beacon-$version.dmg.sha256")\`"

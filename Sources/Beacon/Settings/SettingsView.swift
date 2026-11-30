@@ -353,9 +353,12 @@ private struct TabsPage: View {
                     .padding(.leading, 26)
                 FolderRow(title: L.t("Ekran görüntüsü klasörü", "Screenshot folder"), folder: features.screenshots)
                     .padding(.leading, 26)
+                ExcludedAppsRow(prefs: prefs)
+                    .disabled(!prefs.historyEnabled)
+                    .padding(.leading, 26)
             } footer: {
-                Footnote(L.t("Pano geçmişi varsayılan olarak kapalıdır, yalnızca bellekte tutulur ve şifre uygulamalarından kopyalananları kaydetmez.",
-                             "Clipboard history is off by default, kept only in memory, and skips anything copied from password managers."))
+                Footnote(L.t("Pano geçmişi varsayılan olarak kapalıdır, yalnızca bellekte tutulur ve şifre uygulamalarından kopyalananları kaydetmez. Listedeki uygulamalardan kopyalananlar da kaydedilmez; adadaki bir karta sağ tıklayarak da ekleyebilirsin.",
+                             "Clipboard history is off by default, kept only in memory, and skips anything copied from password managers. Copies from the apps listed here are skipped too; you can also add one by right-clicking a card on the island."))
             }
             Section {
                 Toggle(isOn: $prefs.weatherEnabled) { Label(L.t("Hava durumu", "Weather"), systemImage: "cloud.sun") }
@@ -719,5 +722,57 @@ private struct AssistantSettings: View {
     private func save() {
         assistant.saveKey(keyInput)
         keyInput = ""
+    }
+}
+
+
+/// Pano geçmişinin kaydetmeyeceği uygulamalar.
+private struct ExcludedAppsRow: View {
+    @ObservedObject var prefs: Preferences
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(L.t("Kaydedilmeyen uygulamalar", "Apps to skip"))
+                Spacer()
+                Button(L.t("Uygulama ekle…", "Add App…"), action: chooseApp)
+            }
+            if prefs.clipboardExcludedApps.isEmpty {
+                Text(L.t("Henüz yok", "None yet"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(prefs.clipboardExcludedApps, id: \.self) { bundleID in
+                HStack(spacing: 8) {
+                    if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 18, height: 18)
+                        Text(FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""))
+                    } else {
+                        Image(systemName: "app.dashed").frame(width: 18, height: 18)
+                        Text(bundleID).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        prefs.includeInClipboard(bundleID)
+                    } label: {
+                        Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help(L.t("Listeden çıkar", "Remove from list"))
+                }
+            }
+        }
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.message = L.t("Kopyaladıkları kaydedilmeyecek uygulamaları seç.", "Choose apps whose copies shouldn't be saved.")
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            if let bundleID = Bundle(url: url)?.bundleIdentifier { prefs.excludeFromClipboard(bundleID) }
+        }
     }
 }
