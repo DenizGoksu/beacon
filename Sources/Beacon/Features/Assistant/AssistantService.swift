@@ -331,7 +331,8 @@ private final class SpeechInput {
         engine.prepare()
         do { try engine.start() } catch {
             input.removeTap(onBus: 0)
-            onError?(L.t("Mikrofon açılamadı.", "Couldn't start the microphone."))
+            onError?(L.t("Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir; tekrar dene.",
+                         "Couldn't start the microphone. Another app may be using it; try again."))
             return
         }
         running = true

@@ -26,6 +26,7 @@ final class CameraMirror: ObservableObject {
     }
 
     func requestAndStart() {
+        guard !PreviewRenderer.isRendering else { return }
         access = Self.currentAccess()
         switch access {
         case .granted: start()

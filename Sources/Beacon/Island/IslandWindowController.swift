@@ -1,3 +1,4 @@
+import OSLog
 import AppKit
 import Combine
 import SwiftUI
@@ -211,18 +212,29 @@ final class IslandWindowController {
 
     // MARK: Kısayollar
 
+    /// Kısayolu kaydeder; başka bir uygulama kullanıyorsa günlüğe yazar.
+    private func register(_ hotkey: GlobalHotkey?, _ combo: HotkeyCombo?, name: String, title: String) {
+        guard let hotkey else { return }
+        let ok = hotkey.register(combo)
+        if combo != nil {
+            Self.log.notice("\(name, privacy: .public) kısayolu \(title, privacy: .public): \(ok ? "kaydedildi" : "kaydedilemedi (başka uygulama kullanıyor olabilir)", privacy: .public)")
+        }
+    }
+
+    private static let log = Logger(subsystem: "dev.denizgoksu.Beacon", category: "hotkey")
+
     private func bindHotkeys() {
         searchHotkey.onPress = { [weak self] in self?.model.beginSearch() }
         clipboardHotkey.onPress = { [weak self] in self?.model.toggleClipboard() }
         assistantHotkey.onPress = { [weak self] in self?.model.toggleAssistant() }
         prefs.$searchHotkey.combineLatest(prefs.$searchEnabled)
-            .sink { [weak self] key, enabled in self?.searchHotkey.register(enabled ? key.combo : nil) }
+            .sink { [weak self] key, enabled in self?.register(self?.searchHotkey, enabled ? key.combo : nil, name: "arama", title: key.title) }
             .store(in: &cancellables)
         prefs.$clipboardHotkey.combineLatest(prefs.$historyEnabled)
-            .sink { [weak self] key, enabled in self?.clipboardHotkey.register(enabled ? key.combo : nil) }
+            .sink { [weak self] key, enabled in self?.register(self?.clipboardHotkey, enabled ? key.combo : nil, name: "pano", title: key.title) }
             .store(in: &cancellables)
         prefs.$assistantHotkey.combineLatest(prefs.$assistantEnabled)
-            .sink { [weak self] key, enabled in self?.assistantHotkey.register(enabled ? key.combo : nil) }
+            .sink { [weak self] key, enabled in self?.register(self?.assistantHotkey, enabled ? key.combo : nil, name: "asistan", title: key.title) }
             .store(in: &cancellables)
     }
 }

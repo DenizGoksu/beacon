@@ -6,30 +6,46 @@ struct ShelfTabView: View {
 
     var body: some View {
         if shelf.items.isEmpty {
-            TabPlaceholder(symbol: "tray.and.arrow.down", title: L.t("Dosyaları çentiğe sürükle", "Drag files onto the notch"),
-                           detail: L.t("Rafta beklerler; Beacon kapanınca raf boşalır.", "They wait here until Beacon quits."))
+            // 0.6'daki gibi: kesik çizgili bırakma alanı.
+            VStack(spacing: 6) {
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(Design.secondaryText)
+                Text(L.t("Dosyaları çentiğe sürükle", "Drag files onto the notch"))
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundStyle(Design.primaryText)
+                    .padding(.top, 4)
+                Text(L.t("Rafta beklerler; Beacon kapanınca raf boşalır.", "They wait here until Beacon quits."))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Design.tertiaryText)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.03)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
         } else {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(L.t("Dosyaları sürükleyip istediğin yere bırak", "Drag files out to drop them anywhere"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(Design.tertiaryText)
-                    Spacer()
-                    if shelf.canAirDrop {
-                        Button { shelf.airDrop() } label: {
-                            Label(L.t("AirDrop ile gönder", "Send with AirDrop"), systemImage: "dot.radiowaves.left.and.right")
-                        }
-                        .buttonStyle(PillButtonStyle())
-                    }
-                    Button { shelf.clear() } label: { Image(systemName: "trash") }
-                        .buttonStyle(IslandButtonStyle(diameter: 26))
-                        .help(L.t("Rafı boşalt", "Clear shelf"))
-                }
+            VStack(alignment: .leading, spacing: 14) {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 6) {
                         ForEach(shelf.items) { item in ShelfTile(item: item) { shelf.remove(item) } }
                     }
-                    .padding(.vertical, 4)
+                }
+                HStack(spacing: 8) {
+                    Text(L.t("Dosyaları sürükleyip istediğin yere bırak", "Drag files out to drop them anywhere"))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Design.tertiaryText)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    if shelf.canAirDrop {
+                        Button { shelf.airDrop() } label: {
+                            Label("AirDrop", systemImage: "dot.radiowaves.left.and.right")
+                        }
+                        .buttonStyle(PillButtonStyle())
+                        .help(L.t("AirDrop ile gönder", "Send with AirDrop"))
+                    }
+                    Button { shelf.clear() } label: { Label(L.t("Temizle", "Clear"), systemImage: "xmark") }
+                        .buttonStyle(PillButtonStyle())
+                        .help(L.t("Rafı boşalt", "Clear shelf"))
                 }
             }
         }
@@ -43,15 +59,15 @@ private struct ShelfTile: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(nsImage: item.icon).resizable().aspectRatio(contentMode: .fit).frame(width: 56, height: 56)
+            Image(nsImage: item.icon).resizable().aspectRatio(contentMode: .fit).frame(width: 40, height: 40)
             Text(item.name)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Design.secondaryText)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: 84)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(width: 62)
         }
-        .padding(8)
+        .padding(6)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Design.card : .clear))
         .overlay(alignment: .topTrailing) {
             if hovering {

@@ -105,6 +105,7 @@ final class CalendarService: ObservableObject {
     }
 
     func refresh() {
+        guard !isPreview else { return }
         access = Self.currentAccess()
         guard access == .granted, prefs.calendarEnabled, !isPreview else { return }
         // EKEventStore iş parçacığı güvenlidir; okuma arka planda yapılır.

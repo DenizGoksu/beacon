@@ -81,7 +81,8 @@ struct IslandView: View {
             default: return nil
             }
         }()
-        if let color, !Design.reduceMotion {
+        // Görüntü yakalama bulanıklığı çizmediği için önizlemelerde parıltı yok.
+        if let color, !Design.reduceMotion, !PreviewRenderer.isRendering {
             shape.fill(color)
                 .frame(width: size.width, height: size.height)
                 .blur(radius: 24)
@@ -128,9 +129,8 @@ private struct CompactView: View {
         } else if model.showsMusicInCompact {
             ArtworkView(image: player.artwork, size: 20, cornerRadius: 5, dimmed: !player.isPlaying)
         } else if model.showsTimerInCompact {
-            Image(systemName: timer.mode == .work ? "brain.head.profile" : "cup.and.saucer.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(timer.mode == .work ? Design.focus : Design.rest)
+            ProgressRing(fraction: timer.progress, tint: timer.mode == .work ? Design.focus : Design.rest,
+                         diameter: 16, lineWidth: 2.5)
         }
     }
 

@@ -13,6 +13,8 @@ enum SelfTest {
             let geometry = NotchGeometry(screen: $0)
             return "\(Int($0.frame.width))×\(Int($0.frame.height)) çentik=\(geometry.hasNotch) \(Int(geometry.notchSize.width))×\(Int(geometry.notchSize.height))"
         }.joined(separator: ", "))
+        line(true, "Üst güvenli alan: " + NSScreen.screens.map { "\(Int($0.safeAreaInsets.top))" }.joined(separator: ", "))
+        line(true, "Mikrofon kullanımda: \(MediaUsageMonitor.microphoneInUse()), kamera kullanımda: \(MediaUsageMonitor.cameraInUse())")
         line(true, "Ses çıkışı: \(activities.outputDescription), ayarlanabilir=\(activities.canSetVolume)")
         let brightness = activities.readBrightnessForSelfTest()
         line(brightness != nil, "Parlaklık: " + (brightness.map { String(format: "%.2f", $0) } ?? "okunamadı (yardımcı servis)"))

@@ -291,3 +291,39 @@ final class AssistantProviderStreamTests: XCTestCase {
         XCTAssertFalse(AIProvider.isValidModelID(""))
     }
 }
+
+@MainActor
+final class ClipboardStackTests: XCTestCase {
+    private func makeHistory() -> ClipboardHistory {
+        let suite = "beacon.tests.\(UUID().uuidString)"
+        let prefs = Preferences(defaults: UserDefaults(suiteName: suite)!)
+        prefs.language = .turkish
+        return ClipboardHistory(prefs: prefs)
+    }
+
+    func testStackingKeepsTapOrderAndSkipsImages() {
+        let history = makeHistory()
+        let a = ClipboardItem(content: .text("a"), date: .now, appName: nil, appBundleID: nil, appIcon: nil)
+        let b = ClipboardItem(content: .text("b"), date: .now, appName: nil, appBundleID: nil, appIcon: nil)
+        let image = ClipboardItem(content: .image(NSImage(size: NSSize(width: 1, height: 1))), date: .now,
+                                  appName: nil, appBundleID: nil, appIcon: nil)
+        history.applyPreview([a, b, image])
+        history.startStacking()
+        XCTAssertTrue(history.stacking)
+        history.toggleStack(b)
+        history.toggleStack(a)
+        history.toggleStack(image)
+        XCTAssertEqual(history.stack, [b.id, a.id])
+        history.cancelStack()
+        XCTAssertFalse(history.stacking)
+        XCTAssertTrue(history.stack.isEmpty)
+    }
+
+    func testCardAge() {
+        Preferences.shared.language = .turkish
+        let now = Date()
+        XCTAssertEqual(ClipboardCard.age(of: now.addingTimeInterval(-10), now: now), "şimdi")
+        XCTAssertEqual(ClipboardCard.age(of: now.addingTimeInterval(-300), now: now), "5 dk")
+        XCTAssertEqual(ClipboardCard.age(of: now.addingTimeInterval(-3700), now: now), "1 sa")
+    }
+}

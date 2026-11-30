@@ -31,7 +31,7 @@ enum Design {
     // MARK: Ölçüler
 
     /// Adanın çizildiği şeffaf panelin boyutu. Ada bunun içinde büyüyüp küçülür.
-    static let windowSize = CGSize(width: 680, height: 300)
+    static let windowSize = CGSize(width: 720, height: 300)
 
     /// Kapalı adanın iki yanındaki "kulak" genişliği (müzik çalarken).
     static let compactSideWidth: CGFloat = 44

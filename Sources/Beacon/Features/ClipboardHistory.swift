@@ -38,6 +38,10 @@ final class ClipboardHistory: ObservableObject {
     @Published var showScreenshots = false
     /// Sırayla seçilen yazılar; tek seferde birleştirilip kopyalanır.
     @Published private(set) var stack: [UUID] = []
+    /// İstif modu: kartlara dokunmak kopyalamak yerine sıraya ekler.
+    @Published private(set) var stacking = false
+    /// Kayıt geçici olarak durduruldu mu (yalnızca bu oturum için).
+    @Published var isPaused = false
 
     private let prefs: Preferences
     private let pasteboard = NSPasteboard.general
@@ -69,7 +73,8 @@ final class ClipboardHistory: ObservableObject {
         refreshAccess()
     }
 
-    var isCapturing: Bool { prefs.historyEnabled && prefs.clipboardCapture }
+    var isCapturing: Bool { isPreview || (prefs.historyEnabled && prefs.clipboardCapture) }
+    private var isPreview = false
 
     func start() {
         prefs.$historyEnabled.combineLatest(prefs.$clipboardCapture)
@@ -94,6 +99,7 @@ final class ClipboardHistory: ObservableObject {
     }
 
     func refreshAccess() {
+        guard !isPreview else { return }
         if #available(macOS 15.4, *) {
             switch pasteboard.accessBehavior {
             case .alwaysAllow: access = .allowed
@@ -122,6 +128,7 @@ final class ClipboardHistory: ObservableObject {
         let count = pasteboard.changeCount
         guard count != lastChangeCount else { return }
         lastChangeCount = count
+        guard !isPaused else { return }
         let app = NSWorkspace.shared.frontmostApplication
         // Beacon'ın kendi kopyalamaları (geçmişten tekrar kopyalama) yeniden eklenmez.
         guard app?.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
@@ -214,9 +221,15 @@ final class ClipboardHistory: ObservableObject {
         pasteboard.setString(texts.joined(separator: "\n"), forType: .string)
         lastChangeCount = pasteboard.changeCount
         stack.removeAll()
+        stacking = false
     }
 
-    func cancelStack() { stack.removeAll() }
+    func startStacking() { stacking = true }
 
-    func applyPreview(_ items: [ClipboardItem]) { self.items = items; access = .allowed }
+    func cancelStack() {
+        stack.removeAll()
+        stacking = false
+    }
+
+    func applyPreview(_ items: [ClipboardItem]) { isPreview = true; self.items = items; access = .allowed }
 }

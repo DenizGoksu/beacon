@@ -8,20 +8,44 @@ struct MirrorTabView: View {
         Group {
             switch mirror.access {
             case .granted, .notDetermined:
-                HStack(spacing: 18) {
-                    CameraPreview(session: mirror.session, cornerRadius: 16)
-                        .frame(width: 220, height: 150)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Design.card))
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(L.t("Toplantıdan önce bir bak", "Check yourself before a call"))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Design.primaryText)
-                        Text(L.t("Görüntü yalnızca burada gösterilir, hiçbir yere kaydedilmez.", "Shown only here. Nothing is ever recorded."))
-                            .font(.system(size: 11))
-                            .foregroundStyle(Design.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
+                if mirror.isRunning {
+                    HStack(spacing: 18) {
+                        CameraPreview(session: mirror.session, cornerRadius: 16)
+                            .frame(width: 220, height: 124)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(Design.card))
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(L.t("Görüntü yalnızca burada gösterilir, hiçbir yere kaydedilmez.", "Shown only here. Nothing is ever recorded."))
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Design.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button { mirror.stop() } label: { Label(L.t("Aynayı kapat", "Close mirror"), systemImage: "video.slash.fill") }
+                                .buttonStyle(PillButtonStyle())
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxHeight: .infinity)
+                } else {
+                    // Kamera yalnızca kullanıcı "Aynayı aç"a basınca açılır.
+                    HStack(spacing: 22) {
+                        Image(systemName: "person.crop.square")
+                            .font(.system(size: 30, weight: .regular))
+                            .foregroundStyle(Design.secondaryText)
+                            .frame(width: 48)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L.t("Toplantıdan önce bir bak", "Check yourself before a call"))
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Design.primaryText)
+                            Text(L.t("Görüntü yalnızca burada gösterilir, hiçbir yere kaydedilmez.", "Shown only here. Nothing is ever recorded."))
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(Design.secondaryText)
+                            Button { mirror.requestAndStart() } label: { Label(L.t("Aynayı aç", "Open mirror"), systemImage: "video.fill") }
+                                .buttonStyle(PillButtonStyle())
+                                .padding(.top, 8)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 18)
+                    .frame(maxHeight: .infinity)
                 }
             case .unavailable:
                 TabPlaceholder(symbol: "video.slash", title: L.t("Kamera bulunamadı", "No camera found"),
@@ -33,7 +57,6 @@ struct MirrorTabView: View {
                 }
             }
         }
-        .onAppear { mirror.requestAndStart() }
         .onDisappear { mirror.stop() }
     }
 }

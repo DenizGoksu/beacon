@@ -516,7 +516,7 @@ private struct PromoIsland: View {
     /// Kamera adanın yayını izler (taşma kısmı hariç, sallanmasın).
     static func outerWidth(_ frame: PromoShot) -> CGFloat {
         func width(_ model: IslandViewModel) -> CGFloat {
-            model.bodySize(for: model.state).width + model.corners.top * 2
+            model.bodySize(for: model.state).width
         }
         guard let to = frame.to else { return width(frame.from) }
         let p = min(Ease.spring(frame.progress), 1)

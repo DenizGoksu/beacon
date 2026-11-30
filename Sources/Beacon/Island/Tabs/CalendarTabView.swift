@@ -7,8 +7,9 @@ struct CalendarTabView: View {
     var body: some View {
         switch calendar.access {
         case .granted:
-            HStack(alignment: .top, spacing: 18) {
-                MonthGrid(calendar: calendar).frame(width: 220)
+            HStack(alignment: .top, spacing: 16) {
+                MonthGrid(calendar: calendar).frame(width: 190)
+                Rectangle().fill(Design.cardStroke).frame(width: 1).padding(.vertical, 2)
                 dayList
             }
             .onAppear { calendar.refresh() }
@@ -28,18 +29,29 @@ struct CalendarTabView: View {
 
     private var dayList: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(calendar.selectedDate, format: .dateTime.weekday(.wide).day().month(.wide))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Design.secondaryText)
+            Group {
+                if Calendar.current.isDateInToday(calendar.selectedDate) {
+                    Text(L.t("Bugün", "Today"))
+                } else {
+                    Text(calendar.selectedDate, format: .dateTime.weekday(.wide).day().month(.wide))
+                }
+            }
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Design.primaryText)
+            .frame(height: 22)
             if calendar.dayEvents.isEmpty {
                 Text(L.t("Bu gün için etkinlik yok.", "No events on this day."))
-                    .font(.system(size: 12))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Design.tertiaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 6) {
-                        ForEach(calendar.dayEvents) { event in EventRow(event: event) }
+                        TimelineView(.everyMinute) { context in
+                            VStack(spacing: 6) {
+                                ForEach(calendar.dayEvents) { event in EventRow(event: event, now: context.date) }
+                            }
+                        }
                     }
                 }
             }
@@ -50,32 +62,41 @@ struct CalendarTabView: View {
 
 private struct EventRow: View {
     let event: CalendarEvent
+    let now: Date
+
+    private var isNow: Bool { !event.isAllDay && event.start <= now && now < event.end }
 
     var body: some View {
         HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 2).fill(event.color).frame(width: 3)
-            VStack(alignment: .leading, spacing: 2) {
+            RoundedRectangle(cornerRadius: 2).fill(event.color).frame(width: 3, height: 22)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(event.title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(Design.primaryText)
                     .lineLimit(1)
-                Group {
-                    if event.isAllDay {
-                        Text(L.t("Tüm gün", "All day"))
-                    } else {
-                        Text(event.start, format: .dateTime.hour().minute()) + Text(" – ") + Text(event.end, format: .dateTime.hour().minute())
-                    }
-                }
-                .font(.system(size: 11))
-                .foregroundStyle(Design.secondaryText)
+                Text(detail)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(isNow ? Design.join : Design.secondaryText)
+                    .lineLimit(1)
             }
             Spacer(minLength: 4)
-            if let link = event.meetingLink, event.end > Date() { JoinButton(url: link) }
+            if let link = event.meetingLink, event.end > now { JoinButton(url: link) }
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 8)
-        .frame(height: 44)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Design.card))
+        .padding(.leading, 8)
+        .padding(.trailing, 8)
+        .frame(height: 34)
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(isNow ? Design.join.opacity(0.1) : Design.card))
+    }
+
+    /// "Şu an · 12:58 – 13:38", "40 dk sonra · 13:48 – 14:18" ya da yalnızca saat.
+    private var detail: String {
+        if event.isAllDay { return L.t("Tüm gün", "All day") }
+        let range = "\(event.start.formatted(date: .omitted, time: .shortened)) – \(event.end.formatted(date: .omitted, time: .shortened))"
+        if isNow { return L.t("Şu an · ", "Now · ") + range }
+        let minutes = Int(event.start.timeIntervalSince(now) / 60)
+        if minutes > 0 && minutes < 60 { return L.t("\(minutes) dk sonra · ", "In \(minutes) min · ") + range }
+        return range
     }
 }
 
@@ -87,7 +108,7 @@ private struct MonthGrid: View {
         VStack(spacing: 4) {
             HStack {
                 Text(calendar.displayedMonth, format: .dateTime.month(.wide).year())
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Design.primaryText)
                 Spacer()
                 Button { calendar.showMonth(offset: -1) } label: { Image(systemName: "chevron.left") }
@@ -95,14 +116,15 @@ private struct MonthGrid: View {
                 Button { calendar.showMonth(offset: 1) } label: { Image(systemName: "chevron.right") }
                     .buttonStyle(IslandButtonStyle(diameter: 22))
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
                 ForEach(weekdaySymbols.indices, id: \.self) { index in
                     Text(weekdaySymbols[index])
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(Design.tertiaryText)
+                        .frame(height: 14)
                 }
                 ForEach(cells.indices, id: \.self) { index in
-                    if let day = cells[index] { dayCell(day) } else { Color.clear.frame(height: 20) }
+                    if let day = cells[index] { dayCell(day) } else { Color.clear.frame(height: 17) }
                 }
             }
         }
@@ -126,19 +148,25 @@ private struct MonthGrid: View {
         let date = cal.date(byAdding: .day, value: day - 1, to: calendar.displayedMonth) ?? calendar.displayedMonth
         let selected = cal.isDate(date, inSameDayAs: calendar.selectedDate)
         let today = cal.isDateInToday(date)
+        let weekend = cal.isDateInWeekend(date)
         return Button { calendar.select(date) } label: {
-            VStack(spacing: 1) {
+            ZStack {
+                if today {
+                    Circle().fill(Design.warning).frame(width: 17, height: 17)
+                } else if selected {
+                    Circle().stroke(Color.white.opacity(0.6), lineWidth: 1).frame(width: 17, height: 17)
+                }
                 Text("\(day)")
-                    .font(.system(size: 11, weight: today ? .bold : .medium).monospacedDigit())
-                    .foregroundStyle(selected ? Color.black : (today ? Design.download : Design.primaryText))
-                Circle()
-                    .fill(selected ? Color.black.opacity(0.6) : Design.secondaryText)
-                    .frame(width: 3, height: 3)
-                    .opacity(calendar.eventDays.contains(day) ? 1 : 0)
+                    .font(.system(size: 10.5, weight: .bold).monospacedDigit())
+                    .foregroundStyle(today ? Color.white : (weekend ? Design.tertiaryText : Design.primaryText))
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 20)
-            .background(Circle().fill(selected ? Color.white : .clear).frame(width: 22, height: 22))
+            .frame(height: 17)
+            .overlay(alignment: .bottom) {
+                if calendar.eventDays.contains(day) && !today {
+                    Circle().fill(Design.secondaryText).frame(width: 2.5, height: 2.5).offset(y: 2)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

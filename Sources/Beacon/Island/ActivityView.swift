@@ -27,7 +27,7 @@ struct ActivityView: View {
                     Color.clear.frame(height: notch.height)
                     tall
                         .padding(.leading, 18)
-                        .padding(.trailing, 20)
+                        .padding(.trailing, 12)
                         .frame(maxHeight: .infinity)
                 }
             } else {
@@ -123,9 +123,10 @@ struct ActivityView: View {
     /// Ses/parlaklık: ince çubuk ve yüzde.
     private func levelRow(_ level: Double, tint: Color) -> some View {
         HStack(spacing: 7) {
-            LevelBar(level: level, tint: tint).frame(width: 44)
+            LevelBar(level: level, tint: tint).frame(width: 42)
             percent(Int((level * 100).rounded()), color: Design.secondaryText)
-                .frame(width: 32, alignment: .leading)
+                .fixedSize()
+                .frame(width: 36, alignment: .leading)
         }
     }
 
@@ -163,7 +164,7 @@ struct ActivityView: View {
                     }
                 }
                 .layoutPriority(1)
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
                 if connected, let battery {
                     HStack(spacing: 8) {
                         ForEach(BatteryRing.chips(for: battery, kind: kind), id: \.self) { chip in
@@ -174,10 +175,10 @@ struct ActivityView: View {
                 }
             }
         case .meetingSoon(let event):
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 CardIcon(symbol: "video.fill", tint: Design.join)
                 titles(event.title, L.t("\(minutesUntil(event.start)) dk sonra başlıyor", "Starts in \(minutesUntil(event.start)) min"))
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
                 if let link = event.meetingLink {
                     JoinButton(url: link) { actions.dismiss?() }
                 }
@@ -188,17 +189,17 @@ struct ActivityView: View {
                 ArtworkView(image: artwork, size: 38, cornerRadius: 9)
                     .shadow(color: accent.opacity(0.6), radius: 8)
                 titles(track.title, track.artist)
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
                 Waveform(color: accent.readableOnDark(), isPlaying: true, maxHeight: 12, barWidth: 2.4)
             }
         case .timerFinished(let finished):
             let next = finished == .work ? Design.rest : Design.focus
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 CardIcon(symbol: finished == .work ? "cup.and.saucer.fill" : "brain.head.profile", tint: next)
                 titles(finished == .work ? L.t("Odaklanma bitti", "Focus session done") : L.t("Mola bitti", "Break is over"),
                        finished == .work ? L.t("Kısa bir mola zamanı", "Time for a short break")
                                          : L.t("Yeni bir odak turuna hazır mısın?", "Ready for another round?"))
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
                 Button {
                     actions.startTimer?()
                     actions.dismiss?()
@@ -216,16 +217,16 @@ struct ActivityView: View {
                     .foregroundStyle(Design.primaryText)
                     .frame(width: 36)
                 titles(name, L.t("Ses buradan çalıyor", "Now playing audio"))
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Design.secondaryText)
             }
         case .live(let live):
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 CardIcon(symbol: live.finished ? "checkmark" : live.symbol, tint: live.finished ? Design.charging : live.tint.color)
                 titles(live.title, live.subtitle)
-                Spacer(minLength: 6)
+                Spacer(minLength: 4)
                 if let progress = live.progress, !live.finished {
                     HStack(spacing: 7) {
                         ProgressRing(fraction: progress, tint: live.tint.color, diameter: 19, lineWidth: 3)
@@ -251,7 +252,7 @@ struct ActivityView: View {
 
     private func title(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 14, weight: .bold))
+            .font(.system(size: 13.5, weight: .bold))
             .foregroundStyle(Design.primaryText)
             .lineLimit(1)
     }

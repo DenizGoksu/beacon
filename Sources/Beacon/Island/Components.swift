@@ -68,6 +68,7 @@ struct PillButtonStyle: ButtonStyle {
                 .font(.system(size: 13, weight: .semibold))
                 .labelStyle(PillLabelStyle())
                 .lineLimit(1)
+                .fixedSize(horizontal: !fullWidth, vertical: false)
                 .foregroundStyle(Design.primaryText)
                 .padding(.horizontal, 12)
                 .frame(height: 26)
@@ -290,8 +291,10 @@ struct JoinButton: View {
             action?()
         } label: {
             Label(L.t("Katıl", "Join"), systemImage: "video.fill")
+                .fixedSize()
         }
         .buttonStyle(PillButtonStyle(tint: Design.join))
+        .layoutPriority(2)
     }
 }
 

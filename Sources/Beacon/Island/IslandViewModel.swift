@@ -76,6 +76,7 @@ final class IslandViewModel: ObservableObject {
 
     private func updateCompactMusic(playing: Bool) {
         musicHideWork?.cancel()
+        if PreviewRenderer.isRendering { showsMusicInCompact = playing; return }
         if playing {
             if !showsMusicInCompact { withAnimation(Design.open) { showsMusicInCompact = true } }
             return
@@ -114,7 +115,14 @@ final class IslandViewModel: ObservableObject {
         return min(max(width, 460), Design.windowSize.width - 20)
     }
 
+    /// Görünen gövde ölçüsü + iki yandaki üst kavis payı (kavisler gövdenin dışına taşar).
     func bodySize(for state: IslandState) -> CGSize {
+        let body = bodyOnlySize(for: state)
+        guard state != .closed else { return body }
+        return CGSize(width: body.width + corners(for: state).top * 2, height: body.height)
+    }
+
+    private func bodyOnlySize(for state: IslandState) -> CGSize {
         let notch = geometry.notchSize
         switch state {
         case .closed:
@@ -137,7 +145,9 @@ final class IslandViewModel: ObservableObject {
         }
     }
 
-    var corners: Design.Corners {
+    var corners: Design.Corners { corners(for: state) }
+
+    func corners(for state: IslandState) -> Design.Corners {
         switch state {
         case .closed: return Design.closedCorners
         case .compact: return Design.compactCorners

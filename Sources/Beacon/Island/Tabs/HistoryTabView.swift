@@ -8,9 +8,10 @@ struct HistoryTabView: View {
     @ObservedObject private var prefs = Preferences.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
+        VStack(alignment: .leading, spacing: 10) {
             if clipboard.showScreenshots { screenshotContent } else { clipboardContent }
+            if !clipboard.showScreenshots && clipboard.isCapturing && !clipboard.items.isEmpty { footer }
+            if clipboard.showScreenshots && screenshots.folder != nil { screenshotFooter }
         }
         .onAppear {
             clipboard.refreshAccess()
@@ -18,37 +19,53 @@ struct HistoryTabView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            Picker("", selection: $clipboard.showScreenshots) {
-                Label(L.t("Pano", "Clipboard"), systemImage: "doc.on.clipboard").tag(false)
-                Label(L.t("Ekran görüntüleri", "Screenshots"), systemImage: "camera.viewfinder").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 230)
+    private var screenshotFooter: some View {
+        HStack {
+            Text(L.t("Sürükleyip bırakabilirsin", "Drag them anywhere"))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Design.tertiaryText)
             Spacer()
-            if !clipboard.showScreenshots && clipboard.isCapturing && !clipboard.items.isEmpty {
-                if clipboard.stack.isEmpty {
-                    Text(L.t("Tıkla, tekrar kopyalansın", "Click to copy again"))
-                        .font(.system(size: 10.5)).foregroundStyle(Design.tertiaryText)
-                } else {
-                    Button { clipboard.copyStack() } label: {
-                        Label(L.t("\(clipboard.stack.count) yazıyı kopyala", "Copy \(clipboard.stack.count) texts"),
-                              systemImage: "square.stack.3d.up.fill")
-                    }
-                    .buttonStyle(PillButtonStyle(tint: Design.download))
-                    Button { clipboard.cancelStack() } label: { Image(systemName: "xmark") }
-                        .buttonStyle(IslandButtonStyle(diameter: 24))
-                }
-                Button { clipboard.clear() } label: { Image(systemName: "trash") }
-                    .buttonStyle(IslandButtonStyle(diameter: 24))
-                    .help(L.t("Sabitlenmemişleri temizle", "Clear unpinned"))
+            Button { screenshots.chooseFolder() } label: {
+                Label(L.t("Klasörü değiştir", "Change folder"), systemImage: "folder")
             }
-            if clipboard.showScreenshots && screenshots.folder != nil {
-                Button { screenshots.chooseFolder() } label: { Image(systemName: "folder") }
-                    .buttonStyle(IslandButtonStyle(diameter: 24))
-                    .help(L.t("Klasörü değiştir", "Change folder"))
+            .buttonStyle(PillButtonStyle())
+        }
+    }
+
+    /// Alt satır: solda ipucu; sağda İstif, duraklat ve temizle.
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Text(clipboard.stacking ? L.t("Sırayla dokunarak yazıları seç", "Tap texts in the order you want")
+                                    : L.t("Tıkla, tekrar kopyalansın", "Click to copy again"))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Design.tertiaryText)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            if clipboard.stacking {
+                Button { clipboard.copyStack() } label: {
+                    Label(L.t("\(clipboard.stack.count) yazıyı kopyala", "Copy \(clipboard.stack.count) texts"),
+                          systemImage: "square.stack.3d.up.fill")
+                }
+                .buttonStyle(PillButtonStyle(tint: clipboard.stack.isEmpty ? nil : Design.download))
+                .disabled(clipboard.stack.isEmpty)
+                Button { clipboard.cancelStack() } label: { Image(systemName: "xmark") }
+                    .buttonStyle(PillButtonStyle())
+                    .help(L.t("Vazgeç", "Cancel"))
+            } else {
+                Button { withAnimation(Design.content) { clipboard.startStacking() } } label: {
+                    Label(L.t("İstif", "Stack"), systemImage: "square.stack.3d.up")
+                }
+                .buttonStyle(PillButtonStyle())
+                .help(L.t("Birden çok yazıyı seçip tek seferde kopyala", "Pick several texts and copy them at once"))
+                Button { clipboard.isPaused.toggle() } label: {
+                    Image(systemName: clipboard.isPaused ? "play.fill" : "pause.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(PillButtonStyle(tint: clipboard.isPaused ? Design.focus.opacity(0.85) : nil))
+                .help(clipboard.isPaused ? L.t("Kaydı sürdür", "Resume recording") : L.t("Kaydı duraklat", "Pause recording"))
+                Button { clipboard.clear() } label: { Image(systemName: "trash") }
+                    .buttonStyle(PillButtonStyle())
+                    .help(L.t("Sabitlenmemişleri temizle", "Clear unpinned"))
             }
         }
     }
@@ -77,6 +94,7 @@ struct HistoryTabView: View {
                 LazyHStack(spacing: 8) {
                     ForEach(clipboard.items) { item in
                         ClipboardCard(item: item, stackIndex: clipboard.stack.firstIndex(of: item.id),
+                                      stacking: clipboard.stacking,
                                       copy: { clipboard.copy(item) },
                                       togglePin: { clipboard.togglePin(item) },
                                       toggleStack: { clipboard.toggleStack(item) },
@@ -126,6 +144,7 @@ struct HistoryTabView: View {
 struct ClipboardCard: View {
     let item: ClipboardItem
     let stackIndex: Int?
+    var stacking = false
     let copy: () -> Void
     let togglePin: () -> Void
     let toggleStack: () -> Void
@@ -136,7 +155,7 @@ struct ClipboardCard: View {
 
     var body: some View {
         Button {
-            if NSEvent.modifierFlags.contains(.command) {
+            if stacking || NSEvent.modifierFlags.contains(.command) {
                 toggleStack()
             } else {
                 copy()
@@ -147,18 +166,20 @@ struct ClipboardCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 HStack(spacing: 5) {
-                    if let icon = item.appIcon { Image(nsImage: icon).resizable().frame(width: 12, height: 12) }
-                    Text(item.date, style: .relative)
-                        .font(.system(size: 9.5))
+                    if let icon = item.appIcon { Image(nsImage: icon).resizable().frame(width: 14, height: 14) }
+                    Text(Self.age(of: item.date))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Design.tertiaryText)
                         .lineLimit(1)
                     Spacer(minLength: 0)
                     if item.pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Design.sun) }
                 }
             }
-            .padding(9)
-            .frame(width: 132, height: 128)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Design.card.opacity(1.4) : Design.card))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .frame(width: 111, height: 85)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(hovering ? Color(white: 0.12) : Design.card))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Design.cardStroke, lineWidth: 1))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .stroke(stackIndex != nil ? Design.download : .clear, lineWidth: 2)
@@ -203,19 +224,30 @@ struct ClipboardCard: View {
         }
     }
 
+    /// "şimdi", "5 dk", "1 sa", "2 g".
+    static func age(of date: Date, now: Date = .now) -> String {
+        let seconds = max(0, now.timeIntervalSince(date))
+        switch seconds {
+        case ..<60: return L.t("şimdi", "now")
+        case ..<3600: return L.t("\(Int(seconds / 60)) dk", "\(Int(seconds / 60))m")
+        case ..<86400: return L.t("\(Int(seconds / 3600)) sa", "\(Int(seconds / 3600))h")
+        default: return L.t("\(Int(seconds / 86400)) g", "\(Int(seconds / 86400))d")
+        }
+    }
+
     @ViewBuilder
     private var preview: some View {
         switch item.content {
         case .text(let text):
             Text(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(400))
-                .font(.system(size: 11))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Design.primaryText)
-                .lineLimit(6)
+                .lineLimit(4)
         case .image(let image):
-            Image(nsImage: image)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
+            // .fill taşmasın: görsel, kartın üst kısmına kırpılarak sığar.
+            Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay { Image(nsImage: image).resizable().aspectRatio(contentMode: .fill) }
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
     }

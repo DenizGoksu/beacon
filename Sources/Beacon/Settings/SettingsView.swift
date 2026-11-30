@@ -117,6 +117,18 @@ private struct GeneralPage: View {
                 Toggle(L.t("Çentiksiz ekranlarda da göster", "Show on displays without a notch"), isOn: $prefs.showOnNonNotchDisplays)
             }
             Section {
+                Picker(L.t("Ada kapanınca", "When the island closes"), selection: $prefs.homeTab) {
+                    Text(L.t("Son sekmede kalsın", "Stay on the last tab")).tag(IslandTab?.none)
+                    Divider()
+                    ForEach(prefs.tabOrder) { tab in
+                        Label(L.t("\(tab.title) sekmesine dön", "Return to \(tab.title)"), systemImage: tab.symbol).tag(IslandTab?.some(tab))
+                    }
+                }
+            } footer: {
+                Footnote(L.t("Örneğin pano kısayoluyla bir şey kopyaladıktan sonra ada bir dahaki açılışta pano yerine seçtiğin sekmeyle açılır.",
+                             "For example, after copying something with the clipboard shortcut, the island next opens on the tab you choose instead of the clipboard."))
+            }
+            Section {
                 Picker(L.t("Apple'ın Dynamic Island'ı olan Mac'te", "On Macs with Apple's Dynamic Island"), selection: $prefs.systemIslandMode) {
                     Text(L.t("Otomatik algıla", "Detect automatically")).tag(SystemIslandMode.automatic)
                     Text(L.t("Beacon'ı her zaman göster", "Always show Beacon")).tag(SystemIslandMode.alwaysShow)
@@ -310,6 +322,21 @@ private struct TabsPage: View {
 
     var body: some View {
         Form {
+            Section {
+                TabOrderList(prefs: prefs)
+            } header: {
+                HStack {
+                    Text(L.t("Sıra", "Order"))
+                    Spacer()
+                    Button(L.t("Varsayılana döndür", "Reset to default")) { withAnimation { prefs.resetTabOrder() } }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                        .disabled(prefs.tabOrder == IslandTab.allCases)
+                }
+            } footer: {
+                Footnote(L.t("Adadaki sekmeler bu sırayla dizilir. Oklarla ya da sürükleyerek değiştir; kapalı sekmeler soluk görünür.",
+                             "Tabs appear on the island in this order. Change it with the arrows or by dragging; disabled tabs are dimmed."))
+            }
             Section {
                 Toggle(isOn: $prefs.searchEnabled) { Label(L.t("Arama", "Search"), systemImage: IslandTab.search.symbol) }
                 Picker(L.t("Kısayol", "Shortcut"), selection: $prefs.searchHotkey) {
@@ -533,6 +560,73 @@ private struct SystemHUDPage: View {
 
 // MARK: - Gizlilik
 
+/// Beacon'ın istediği yetkiler ve her birinin nedeni.
+private struct EntitlementsSection: View {
+    private var rows: [(String, String)] {
+        [("app-sandbox", L.t("Beacon macOS'un kum havuzunda çalışır; yalnızca izin verilen kaynaklara erişebilir.",
+                             "Beacon runs in the macOS sandbox and can only reach what it's allowed to.")),
+         ("apple-events", L.t("Yalnızca Spotify ve Müzik'e, çalan şarkıyı okumak ve oynat/duraklat için.",
+                              "Only to Spotify and Music, to read the current track and play/pause.")),
+         ("calendars", L.t("Yaklaşan etkinlikleri OKUMAK için; hiçbir etkinlik değiştirilmez.",
+                           "To READ upcoming events; nothing is ever changed.")),
+         ("camera", L.t("Yalnızca kamera aynası için; \"Aynayı aç\" demeden kamera açılmaz, görüntü kaydedilmez.",
+                        "Only for the camera mirror; it never turns on until you tap \"Open mirror\", and nothing is recorded.")),
+         ("audio-input", L.t("Yalnızca asistana sesle soru sorarken (isteğe bağlı). Ses kaydedilmez, yalnızca yazıya dökülür.",
+                             "Only when you ask the assistant by voice (optional). Audio isn't recorded, only transcribed.")),
+         ("bluetooth", L.t("Yalnızca bağlı kulaklığın pil seviyesini OKUMAK için (kapatılabilir).",
+                           "Only to READ your headphones' battery level (can be turned off).")),
+         ("network.client", L.t("Yalnızca giden bağlantı: kapak görselleri, hava durumu, güncellemeler ve (açıksa) seçtiğin yapay zeka sağlayıcısı. Gelen bağlantı yok.",
+                                "Outgoing only: artwork, weather, updates and (if on) your chosen AI provider. No incoming connections.")),
+         ("files.user-selected", L.t("Yalnızca senin seçtiğin İndirilenler ve ekran görüntüsü klasörlerini OKUMAK ve bu seçimi hatırlamak için.",
+                                     "Only to READ the Downloads and screenshot folders you pick, and remember that choice.")),
+         ("mach-lookup", L.t("Yalnızca Sparkle'ın güncellemeyi kuran kendi servisine bağlanmak için.",
+                             "Only to reach Sparkle's own installer service for updates."))]
+    }
+
+    var body: some View {
+        Section {
+            ForEach(rows, id: \.0) { key, why in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(key).font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                    Text(why).font(.system(size: 11.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } header: {
+            Text(L.t("Beacon'ın ihtiyaç duyduğu en az yetkiler. Her biri neden gerekli:", "The minimum entitlements Beacon needs, and why:"))
+        } footer: {
+            Footnote(L.t("Bunların dışında dosya sistemi (sürükle-bırak ve seçilen klasör dışında), konum, kişiler, ekran kaydı vb. hiçbir ek yetki istenmez.",
+                         "Beyond these, Beacon asks for nothing else: no file system access (beyond drag and drop and chosen folders), location, contacts, screen recording and so on."))
+        }
+    }
+}
+
+/// Sekme sırası: oklarla ya da sürükleyerek.
+private struct TabOrderList: View {
+    @ObservedObject var prefs: Preferences
+
+    var body: some View {
+        List {
+            ForEach(prefs.tabOrder) { tab in
+                HStack(spacing: 10) {
+                    Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                    Label(tab.title, systemImage: tab.symbol)
+                    Spacer()
+                    Button { withAnimation { prefs.moveTab(tab, by: -1) } } label: { Image(systemName: "chevron.up") }
+                        .buttonStyle(.borderless)
+                        .disabled(prefs.tabOrder.first == tab)
+                    Button { withAnimation { prefs.moveTab(tab, by: 1) } } label: { Image(systemName: "chevron.down") }
+                        .buttonStyle(.borderless)
+                        .disabled(prefs.tabOrder.last == tab)
+                }
+                .opacity(tab.isEnabled(in: prefs) ? 1 : 0.4)
+            }
+            .onMove { source, destination in prefs.tabOrder.move(fromOffsets: source, toOffset: destination) }
+        }
+        .frame(height: CGFloat(prefs.tabOrder.count) * 28 + 8)
+        .scrollDisabled(true)
+    }
+}
+
 private struct PrivacyPage: View {
     @ObservedObject var player: NowPlayingService
     @ObservedObject var calendar: CalendarService
@@ -567,10 +661,11 @@ private struct PrivacyPage: View {
                 Text(L.t("İzinler", "Permissions"))
             } footer: {
                 Footnote(L.t(
-                    "Beacon hiçbir veri toplamaz ve hiçbir yere göndermez. İnternete yalnızca Spotify kapak görselleri ve (açıksa) hava durumu için çıkar. Ses, parlaklık, pil, takvim, kamera, pano ve not verileri cihazda kalır; hiçbir kamera görüntüsü kaydedilmez.",
-                    "Beacon collects nothing and sends nothing anywhere. It only goes online for Spotify album art and, if enabled, the weather. Volume, brightness, battery, calendar, camera, clipboard and notes data never leave the device, and no camera frame is ever recorded."
+                    "Beacon hiçbir veri toplamaz. İnternete yalnızca Spotify kapak görselleri, güncelleme denetimi ve (açıksa) hava durumu ile yapay zeka asistanı için çıkar; asistana yalnızca senin yazdığın ya da söylediğin soru, kendi anahtarınla seçtiğin sağlayıcıya gider. Ses, parlaklık, pil, takvim, kamera, pano ve not verileri cihazda kalır; hiçbir kamera görüntüsü kaydedilmez.",
+                    "Beacon collects nothing. It only goes online for Spotify album art, update checks and, if enabled, the weather and the AI assistant; the assistant only sends the question you type or say, with your own key, to the provider you chose. Volume, brightness, battery, calendar, camera, clipboard and notes data never leave the device, and no camera frame is ever recorded."
                 ))
             }
+            EntitlementsSection()
         }
         .formStyle(.grouped)
         .onAppear { clipboard.refreshAccess() }
@@ -604,6 +699,8 @@ private struct PrivacyPage: View {
 // MARK: - Hakkında
 
 private struct AboutPage: View {
+    @ObservedObject private var updater = AppUpdater.shared
+
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -613,6 +710,12 @@ private struct AboutPage: View {
             Text(L.t("Sürüm \(version)", "Version \(version)")).foregroundStyle(.secondary)
             Text(L.t("Mac çentiği için ücretsiz ve açık kaynak Dynamic Island.", "A free, open-source Dynamic Island for the Mac notch."))
                 .foregroundStyle(.secondary)
+            VStack(spacing: 8) {
+                Toggle(L.t("Güncellemeleri otomatik denetle", "Automatically check for updates"), isOn: $updater.automaticallyChecks)
+                Button(L.t("Güncellemeleri Denetle…", "Check for Updates…")) { updater.checkForUpdates() }
+                    .disabled(!updater.canCheck)
+            }
+            .padding(.top, 10)
             Text("© 2026 Deniz Göksu · MIT").font(.caption).foregroundStyle(.tertiary).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
