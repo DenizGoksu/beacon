@@ -125,6 +125,15 @@ private struct HeaderAccessory: View {
             Text(L.t("\(shelf.items.count) dosya", shelf.items.count == 1 ? "1 file" : "\(shelf.items.count) files"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Design.secondaryText)
+        case .assistant:
+            HStack(spacing: 8) {
+                Text(prefs.aiProvider.presets.first { $0.id == prefs.aiModel(for: prefs.aiProvider) }?.name
+                     ?? prefs.aiModel(for: prefs.aiProvider))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Design.secondaryText)
+                    .lineLimit(1)
+                if prefs.assistantHotkey != .off { HotkeyBadge(text: prefs.assistantHotkey.title) }
+            }
         case .search where prefs.searchHotkey != .off:
             HotkeyBadge(text: prefs.searchHotkey.badge)
         case .history:

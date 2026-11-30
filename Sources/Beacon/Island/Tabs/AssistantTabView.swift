@@ -14,9 +14,7 @@ struct AssistantTabView: View {
                     conversation
                     inputRow
                 }
-                .padding(.horizontal, 18)
                 .padding(.top, 2)
-                .padding(.bottom, 10)
             } else {
                 TabPlaceholder(
                     symbol: "sparkle",

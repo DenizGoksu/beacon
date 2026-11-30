@@ -47,6 +47,11 @@ final class IslandViewModel: ObservableObject {
     private var isFileDragging = false
     private var cancellables: Set<AnyCancellable> = []
 
+    /// Kapalı adada müzik gösterilsin mi: yalnızca çalarken. Duraklatınca
+    /// birkaç saniye bekler; şarkı geçişindeki kısa duraklamalarda ada titremesin.
+    @Published private(set) var showsMusicInCompact = false
+    private var musicHideWork: DispatchWorkItem?
+
     init(geometry: NotchGeometry, player: NowPlayingService, activities: ActivityCenter, prefs: Preferences, features: Features) {
         self.geometry = geometry
         self.player = player
@@ -59,10 +64,28 @@ final class IslandViewModel: ObservableObject {
                                       features.pomodoro.objectWillChange, features.live.objectWillChange)
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        player.$isPlaying.combineLatest(player.$track)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] playing, track in self?.updateCompactMusic(playing: playing && track != nil) }
+            .store(in: &cancellables)
         prefs.$homeTab.sink { [weak self] home in
             if let home, self?.isExpanded == false { self?.tab = home }
         }
         .store(in: &cancellables)
+    }
+
+    private func updateCompactMusic(playing: Bool) {
+        musicHideWork?.cancel()
+        if playing {
+            if !showsMusicInCompact { withAnimation(Design.open) { showsMusicInCompact = true } }
+            return
+        }
+        guard showsMusicInCompact else { return }
+        let work = DispatchWorkItem { [weak self] in
+            withAnimation(Design.close) { self?.showsMusicInCompact = false }
+        }
+        musicHideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
     }
 
     func update(geometry: NotchGeometry) {
@@ -75,7 +98,7 @@ final class IslandViewModel: ObservableObject {
     var state: IslandState {
         if isExpanded { return .expanded }
         if activities.current != nil { return .activity }
-        if player.hasTrack || showsTimerInCompact || liveActivity != nil { return .compact }
+        if showsMusicInCompact || showsTimerInCompact || liveActivity != nil { return .compact }
         return .closed
     }
 
@@ -85,7 +108,11 @@ final class IslandViewModel: ObservableObject {
         prefs.pomodoroEnabled && features.pomodoro.phase == .running
     }
 
-    var expandedWidth: CGFloat { min(Design.expandedWidth, Design.windowSize.width - 20) }
+    /// 0.6'daki gibi: 8 sekmede 595 pt, her sekme için ±44 pt.
+    var expandedWidth: CGFloat {
+        let width = Design.expandedWidth + CGFloat(tabs.count - 8) * 44
+        return min(max(width, 460), Design.windowSize.width - 20)
+    }
 
     func bodySize(for state: IslandState) -> CGSize {
         let notch = geometry.notchSize

@@ -121,11 +121,11 @@ private struct CompactView: View {
 
     @ViewBuilder
     private var left: some View {
-        if let live = model.liveActivity, !player.hasTrack {
+        if let live = model.liveActivity, !model.showsMusicInCompact {
             Image(systemName: live.symbol)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(live.tint.color)
-        } else if player.hasTrack {
+        } else if model.showsMusicInCompact {
             ArtworkView(image: player.artwork, size: 20, cornerRadius: 5, dimmed: !player.isPlaying)
         } else if model.showsTimerInCompact {
             Image(systemName: timer.mode == .work ? "brain.head.profile" : "cup.and.saucer.fill")
@@ -136,7 +136,7 @@ private struct CompactView: View {
 
     @ViewBuilder
     private var right: some View {
-        if let live = model.liveActivity, !player.hasTrack {
+        if let live = model.liveActivity, !model.showsMusicInCompact {
             if let progress = live.progress {
                 ProgressRing(fraction: progress, tint: live.tint.color, diameter: 14, lineWidth: 2.2)
             } else {
@@ -147,7 +147,7 @@ private struct CompactView: View {
                 .font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .foregroundStyle(timer.mode == .work ? Design.focus : Design.rest)
                 .fixedSize()
-        } else if player.hasTrack {
+        } else if model.showsMusicInCompact {
             if prefs.showWaveform {
                 Waveform(color: player.accent.readableOnDark(), isPlaying: player.isPlaying, maxHeight: 12, barWidth: 2.2)
             } else {

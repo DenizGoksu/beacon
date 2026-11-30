@@ -261,7 +261,7 @@ final class Preferences: ObservableObject {
         tabOrder = Self.completeTabOrder(defaults.stringArray(forKey: Key.tabOrder) ?? [])
         homeTab = defaults.string(forKey: Key.homeTab).flatMap(IslandTab.init(rawValue:))
 
-        assistantEnabled = bool(Key.assistantEnabled, false)
+        assistantEnabled = bool(Key.assistantEnabled, true)
         aiProvider = choice(Key.aiProvider, AIProvider.claude)
         aiModels = (defaults.dictionary(forKey: Key.aiModels) as? [String: String] ?? [:])
             .filter { AIProvider(rawValue: $0.key) != nil && AIProvider.isValidModelID($0.value) }

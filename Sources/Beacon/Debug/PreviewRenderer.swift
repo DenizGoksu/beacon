@@ -68,7 +68,7 @@ enum PreviewRenderer {
 
         model.forcePreview(expanded: false)
         render("compact")
-        for tab in [IslandTab.music, .calendar, .timer, .shelf] {
+        for tab in [IslandTab.music, .assistant, .calendar, .timer, .shelf] {
             model.forcePreview(expanded: true, tab: tab)
             render("expanded-\(tab.rawValue)")
         }
