@@ -53,7 +53,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Deniz Göksu. MIT Lisansı.</string>
+	<string>© 2026 Murat Deniz Demir. MIT Lisansı.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Beacon uses the microphone to transcribe questions you ask the AI assistant by voice. It's on only while you're listening, and audio is never saved.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

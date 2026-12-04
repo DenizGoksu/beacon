@@ -117,4 +117,4 @@ Requires Xcode 26 / Swift 6.2 or later. Releases are built, signed and notarized
 
 ## License
 
-[MIT](LICENSE) © 2026 Deniz Göksu
+[MIT](LICENSE) © 2026 Murat Deniz Demir

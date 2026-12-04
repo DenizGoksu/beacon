@@ -116,4 +116,4 @@ imzalanır ve notarize edilir. Yayınlanan her DMG, özetini, imzasını ve Appl
 
 ## Lisans
 
-[MIT](LICENSE) © 2026 Deniz Göksu
+[MIT](LICENSE) © 2026 Murat Deniz Demir

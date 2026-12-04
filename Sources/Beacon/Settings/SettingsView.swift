@@ -720,7 +720,7 @@ private struct AboutPage: View {
                 }
             }
             .padding(.top, 10)
-            Text("© 2026 Deniz Göksu · MIT").font(.caption).foregroundStyle(.tertiary).padding(.top, 8)
+            Text("© 2026 Murat Deniz Demir · MIT").font(.caption).foregroundStyle(.tertiary).padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
