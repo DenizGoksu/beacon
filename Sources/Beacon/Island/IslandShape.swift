@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Adanın biçimi: üstte ekranın kenarına yumuşakça kıvrılan ters köşeler
 /// (çentikle kusursuz birleşir), altta büyük yuvarlak köşeler.
-struct IslandShape: Shape {
+nonisolated struct IslandShape: Shape {
     var topRadius: CGFloat
     var bottomRadius: CGFloat
 
