@@ -21,6 +21,8 @@ enum PromoRenderer {
     /// `stills`: video yerine yalnızca bu saniyelerdeki kareler PNG olarak yazılır.
     static func run(output: URL, turkish: Bool, format: Format, stills: [Double] = []) {
         PreviewRenderer.isRendering = true
+        // Komut satırından çalışınca paket simgesi yok; karşılama ekranı doğru simgeyi göstersin.
+        if let icon = PromoAssets.icon { NSApplication.shared.applicationIconImage = icon }
         let prefs = Preferences.shared
         let saved = (prefs.language, prefs.assistantEnabled, prefs.calendarEnabled, prefs.pomodoroEnabled, prefs.shelfEnabled,
                      prefs.islandStyle, prefs.rimLight, prefs.tabOrder, prefs.headphoneBattery)
@@ -90,6 +92,17 @@ struct PromoShot {
     /// Sondaki fiyat kartı (0…1 görünürlük).
     let endCard: Double
     let glow: Color
+    /// Kurulum sahneleri: ada yerine DMG penceresi ya da karşılama ekranı.
+    var install: InstallStage? = nil
+}
+
+enum InstallStage {
+    /// DMG penceresi; 0…1 sürükleme ilerlemesi.
+    case dmg(Double)
+    /// Karşılama ekranının adımı ve sahnenin görünürlüğü (0…1).
+    case onboarding(step: Int, visible: Double)
+    /// Son kart öncesi boş zemin.
+    case blank
 }
 
 struct PromoCaption: Equatable {
@@ -138,7 +151,9 @@ private final class Story {
     private let airDropScene = 12.5..<18.0
     private let assistantScene = 18.0..<24.5
     private let tabsScene = 24.5..<28.5
-    private let outro = 28.5..<33.0
+    private let dmgScene = 28.5..<33.5
+    private let permissionsScene = 33.5..<38.5
+    private let outro = 38.5..<43.5
     var duration: Double { outro.upperBound }
 
     private func caption(_ tr: (String, String), _ en: (String, String)) -> PromoCaption {
@@ -239,13 +254,29 @@ private final class Story {
             let p = Ease.progress(local - Double(index) * step, start: 0.55, length: 0.4)
             return shot(pages[index], to: pages[index + 1], p, caption: cap, captionAt: local, glow: .purple)
 
+        case dmgScene:
+            let local = t - dmgScene.lowerBound
+            let cap = caption(("Kurulum bir dakika", "DMG'yi aç, Beacon'ı Uygulamalar'a sürükle. Apple onaylı, uyarı çıkmaz."),
+                              ("Installs in a minute", "Open the DMG and drag Beacon to Applications. Notarized by Apple."))
+            var shot = shot(closed, caption: cap, captionAt: local, glow: airDropGlow)
+            shot.install = .dmg(Ease.progress(local, start: 1.0, length: 1.8))
+            return shot
+
+        case permissionsScene:
+            let local = t - permissionsScene.lowerBound
+            let cap = caption(("İzinler senin elinde", "Her izin ne işe yaradığıyla anlatılır. Hepsi isteğe bağlı."),
+                              ("You stay in control", "Every permission is explained. All of them are optional."))
+            var shot = shot(closed, caption: cap, captionAt: local, glow: Color(red: 0.3, green: 0.8, blue: 0.6))
+            shot.install = .onboarding(step: local < 1.8 ? 0 : 1, visible: 1)
+            return shot
+
         default:
             let local = t - outro.lowerBound
-            updatePlayer(endCompact, position: 120 + local)
-            let collapse = Ease.progress(local, start: 0, length: 0.7)
-            let card = Ease.smooth(Ease.progress(local, start: 0.5, length: 0.8))
-            return PromoShot(from: history, to: endCompact, progress: collapse, caption: nil, captionProgress: 0,
-                             endCard: card, glow: musicGlow)
+            let card = Ease.smooth(Ease.progress(local, start: 0, length: 0.8))
+            var shot = PromoShot(from: closed, to: nil, progress: 0, caption: nil, captionProgress: 0,
+                                 endCard: card, glow: musicGlow)
+            shot.install = .blank
+            return shot
         }
     }
 
@@ -353,7 +384,7 @@ private struct PromoFrame: View {
                         .frame(height: 150, alignment: .top)
                         .padding(.top, 64)
                         .padding(.horizontal, 24)
-                    screen(width: 516, height: 330)
+                    stage(width: 516, height: 330)
                         .padding(.top, 14)
                     Spacer(minLength: 0)
                 }
@@ -364,7 +395,7 @@ private struct PromoFrame: View {
                         captionView.frame(height: 150, alignment: .top)
                     }
                     .frame(width: 330, alignment: .leading)
-                    screen(width: 540, height: 330)
+                    stage(width: 540, height: 330)
                 }
                 .padding(.horizontal, 36)
             }
@@ -413,6 +444,22 @@ private struct PromoFrame: View {
         }
     }
 
+    @ViewBuilder
+    private func stage(width: CGFloat, height: CGFloat) -> some View {
+        switch frame.install {
+        case nil:
+            screen(width: width, height: height)
+        case .dmg(let progress):
+            PromoDMGWindow(progress: progress, turkish: turkish)
+                .frame(width: width, height: height)
+        case .onboarding(let step, _):
+            PromoOnboarding(step: step)
+                .frame(width: width, height: height)
+        case .blank:
+            Color.clear.frame(width: width, height: height)
+        }
+    }
+
     /// Mac ekranının üst kısmı: duvar kağıdı, menü çubuğu, çentik ve ada.
     /// Kamera adayı izler: ada küçükken yaklaşır, açılınca uzaklaşır.
     private func screen(width: CGFloat, height: CGFloat) -> some View {
@@ -452,14 +499,14 @@ private struct PromoFrame: View {
                 Text(turkish ? "Mac'in için canlı ada" : "A living island for your Mac's notch")
                     .font(.system(size: 21, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.7))
-                Text("$2.99")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                Text(turkish ? "Ücretsiz · Açık kaynak" : "Free · Open source")
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 26)
                     .padding(.vertical, 10)
                     .background(Capsule().fill(.white))
                     .padding(.top, 8)
-                Text(turkish ? "macOS 14 ve sonrası · Tek seferlik ödeme" : "macOS 14 or later · One-time purchase")
+                Text(turkish ? "macOS 14 ve sonrası · github.com/DenizGoksu/beacon" : "macOS 14 or later · github.com/DenizGoksu/beacon")
                     .font(.system(size: 15, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.5))
             }
@@ -567,6 +614,124 @@ private struct PromoIsland: View {
     }
 
     private func lerp(_ a: CGFloat, _ b: CGFloat, _ t: Double) -> CGFloat { a + (b - a) * CGFloat(t) }
+}
+
+// MARK: - Kurulum sahneleri
+
+/// DMG penceresi: Beacon simgesi imleçle Uygulamalar klasörüne sürüklenir.
+private struct PromoDMGWindow: View {
+    let progress: Double
+    let turkish: Bool
+
+    @MainActor private static let folderIcon: NSImage = {
+        let icon = NSWorkspace.shared.icon(forFile: "/Applications")
+        icon.size = NSSize(width: 256, height: 256)
+        return icon
+    }()
+
+    var body: some View {
+        let p = Ease.smooth(progress)
+        let done = progress >= 1
+        VStack(spacing: 0) {
+            // Başlık çubuğu
+            ZStack {
+                HStack(spacing: 7) {
+                    ForEach([Color(red: 1, green: 0.37, blue: 0.34), Color(red: 1, green: 0.74, blue: 0.18),
+                             Color(red: 0.16, green: 0.79, blue: 0.25)], id: \.self) { color in
+                        Circle().fill(color).frame(width: 11, height: 11)
+                    }
+                    Spacer()
+                }
+                Text("Beacon 0.7.0").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .background(Color(white: 0.17))
+
+            GeometryReader { geo in
+                let left = CGPoint(x: geo.size.width * 0.27, y: geo.size.height * 0.46)
+                let right = CGPoint(x: geo.size.width * 0.73, y: geo.size.height * 0.46)
+                let dragging = progress > 0 && !done
+                let position = CGPoint(x: left.x + (right.x - left.x) * p, y: left.y - sin(p * .pi) * 26)
+                ZStack {
+                    Color(white: 0.11)
+                    // Ok
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.25))
+                        .position(x: geo.size.width / 2, y: left.y)
+                    // Uygulamalar klasörü
+                    VStack(spacing: 8) {
+                        Image(nsImage: Self.folderIcon)
+                            .resizable().frame(width: 96, height: 96)
+                            .scaleEffect(p > 0.85 && !done ? 1.08 : 1)
+                        Text(turkish ? "Uygulamalar" : "Applications").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                    }
+                    .padding(8)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(p > 0.85 && !done ? 0.14 : 0)))
+                    .position(right)
+                    // Yerinde kalan soluk Beacon (sürüklerken)
+                    appLabel.opacity(dragging ? 0.35 : (done ? 0.35 : 1)).position(left)
+                    if dragging {
+                        PromoAppIcon(size: 96).opacity(0.85).position(position)
+                        Image(systemName: "cursorarrow").font(.system(size: 22)).foregroundStyle(.white)
+                            .shadow(radius: 2).position(x: position.x + 30, y: position.y + 34)
+                    }
+                    if done {
+                        Label(turkish ? "Beacon Uygulamalar'a kopyalandı" : "Beacon copied to Applications",
+                              systemImage: "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Design.charging)
+                            .position(x: geo.size.width / 2, y: geo.size.height - 34)
+                    }
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+        .padding(.horizontal, 30)
+        .padding(.vertical, 10)
+    }
+
+    private var appLabel: some View {
+        VStack(spacing: 8) {
+            PromoAppIcon(size: 96)
+            Text("Beacon").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+        }
+    }
+}
+
+private struct PromoAppIcon: View {
+    let size: CGFloat
+    var body: some View {
+        if let icon = PromoAssets.icon {
+            Image(nsImage: icon).resizable().frame(width: size, height: size)
+        } else {
+            RoundedRectangle(cornerRadius: size * 0.22).fill(.black).frame(width: size, height: size)
+        }
+    }
+}
+
+/// Uygulamadaki gerçek karşılama ekranı, pencere içinde.
+private struct PromoOnboarding: View {
+    let step: Int
+    @MainActor private static let calendar = Features(prefs: .shared).calendar
+
+    var body: some View {
+        let prefs = Preferences.shared
+        GeometryReader { geo in
+            let scale = min(geo.size.height / 470, geo.size.width / 520)
+            OnboardingView(prefs: prefs, calendar: Self.calendar, initialStep: step) {}
+                .background(Color(white: 0.16))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+                .scaleEffect(scale)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .id(step)
+        }
+        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+    }
 }
 
 // MARK: - MP4 yazıcı

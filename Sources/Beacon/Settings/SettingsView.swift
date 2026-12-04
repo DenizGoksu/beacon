@@ -714,6 +714,10 @@ private struct AboutPage: View {
                 Toggle(L.t("Güncellemeleri otomatik denetle", "Automatically check for updates"), isOn: $updater.automaticallyChecks)
                 Button(L.t("Güncellemeleri Denetle…", "Check for Updates…")) { updater.checkForUpdates() }
                     .disabled(!updater.canCheck)
+                HStack(spacing: 14) {
+                    Button(L.t("Sorun Bildir…", "Report a Problem…")) { IssueReporter.open() }
+                    Link(L.t("GitHub'da gör", "View on GitHub"), destination: IssueReporter.repository)
+                }
             }
             .padding(.top, 10)
             Text("© 2026 Deniz Göksu · MIT").font(.caption).foregroundStyle(.tertiary).padding(.top, 8)

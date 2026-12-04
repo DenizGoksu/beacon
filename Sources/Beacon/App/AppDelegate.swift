@@ -138,6 +138,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(ClosureMenuItem(L.t("Güncellemeleri Denetle…", "Check for Updates…"), symbol: "arrow.down.circle") {
             AppUpdater.shared.checkForUpdates()
         })
+        menu.addItem(ClosureMenuItem(L.t("Sorun Bildir…", "Report a Problem…"), symbol: "exclamationmark.bubble") {
+            IssueReporter.open()
+        })
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem(L.t("Beacon'dan Çık", "Quit Beacon"), symbol: "power") {
             NSApp.terminate(nil)

@@ -1,0 +1,58 @@
+name: "🐞 Bug report / Hata bildirimi"
+description: "Something doesn't work as expected. / Bir şey beklendiği gibi çalışmıyor."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! You can write in English or Turkish.
+        Zaman ayırdığın için teşekkürler! İngilizce ya da Türkçe yazabilirsin.
+
+        **Security issue? / Güvenlik açığı mı?** Don't post it here — use *Security › Report a vulnerability*. / Buraya yazma, *Security › Report a vulnerability* kullan.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened? / Ne oldu?"
+      description: "What did you see, and what did you expect instead? / Ne gördün, bunun yerine ne bekliyordun?"
+      placeholder: "When I play a song in Spotify, the island stays closed… / Spotify'da şarkı açınca ada kapalı kalıyor…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce / Nasıl tekrarlanır?"
+      placeholder: |
+        1. …
+        2. …
+        3. …
+    validations:
+      required: false
+  - type: input
+    id: beacon-version
+    attributes:
+      label: "Beacon version / Beacon sürümü"
+      description: "Settings › About / Ayarlar › Hakkında"
+      placeholder: "0.7.0"
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: "macOS version / macOS sürümü"
+      placeholder: "15.2"
+    validations:
+      required: true
+  - type: input
+    id: mac-model
+    attributes:
+      label: "Mac model / Mac modeli"
+      placeholder: "MacBook Pro 14\" M3 / Mac15,6, Apple Silicon"
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: "Screenshots, video or anything else / Ekran görüntüsü, video ya da başka bir şey"
+      description: "Drag files here. Please hide personal information. / Dosyaları buraya sürükle. Kişisel bilgileri gizlemeyi unutma."
+    validations:
+      required: false

@@ -38,10 +38,7 @@ struct IslandView: View {
         .frame(width: Design.windowSize.width, height: Design.windowSize.height, alignment: .top)
         .animation(model.isExpanded ? Design.open : Design.close, value: state)
         .animation(Design.content, value: size)
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            loadFiles(from: providers)
-            return true
-        }
+        .modifier(FileDrop(onFiles: loadFiles))
         .environment(\.colorScheme, .dark)
         .environment(\.locale, prefs.locale)
     }
@@ -154,6 +151,23 @@ private struct CompactView: View {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Design.secondaryText)
+            }
+        }
+    }
+}
+
+/// Çentiğe dosya bırakma. Tanıtım çizimlerinde kapalı: Xcode 27 ile ImageRenderer
+/// bırakma alanını sarı yer tutucu olarak çiziyor.
+private struct FileDrop: ViewModifier {
+    let onFiles: ([NSItemProvider]) -> Void
+
+    func body(content: Content) -> some View {
+        if PreviewRenderer.isRendering {
+            content
+        } else {
+            content.onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                onFiles(providers)
+                return true
             }
         }
     }

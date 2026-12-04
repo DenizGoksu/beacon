@@ -7,8 +7,16 @@ struct OnboardingView: View {
     @ObservedObject var calendar: CalendarService
     let finish: () -> Void
 
-    @State private var step = 0
+    @State private var step: Int
     @State private var keyPermission = MediaKeyInterceptor.hasPermission
+
+    /// `initialStep` yalnızca tanıtım videosunda izinler sayfasını çizmek için.
+    init(prefs: Preferences, calendar: CalendarService, initialStep: Int = 0, finish: @escaping () -> Void) {
+        self.prefs = prefs
+        self.calendar = calendar
+        self.finish = finish
+        _step = State(initialValue: initialStep)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -47,12 +55,9 @@ struct OnboardingView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Picker(L.t("Dil", "Language"), selection: $prefs.language) {
-                ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 280)
-            .padding(.top, 6)
+            languagePicker
+                .frame(width: 280)
+                .padding(.top, 6)
         }
     }
 
@@ -86,6 +91,29 @@ struct OnboardingView: View {
                               prefs.historyEnabled = true
                               prefs.clipboardCapture = true
                           })
+        }
+    }
+
+    @ViewBuilder
+    private var languagePicker: some View {
+        if PreviewRenderer.isRendering {
+            // ImageRenderer AppKit denetimlerini çizemez; tanıtım videosu için taklidi.
+            HStack(spacing: 2) {
+                ForEach(AppLanguage.allCases, id: \.self) { language in
+                    Text(language.title)
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(language == prefs.language ? Color.white.opacity(0.22) : .clear))
+                }
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.08)))
+        } else {
+            Picker(L.t("Dil", "Language"), selection: $prefs.language) {
+                ForEach(AppLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
         }
     }
 
@@ -123,7 +151,7 @@ struct OnboardingView: View {
     private var footer: some View {
         HStack {
             if step > 0 && step < 2 {
-                Button(L.t("Geri", "Back")) { step -= 1 }
+                RenderableButton(title: L.t("Geri", "Back"), large: true) { step -= 1 }
             }
             Spacer()
             HStack(spacing: 6) {
@@ -132,7 +160,7 @@ struct OnboardingView: View {
                 }
             }
             Spacer()
-            Button(step < 2 ? L.t("Devam", "Continue") : L.t("Başla", "Get started")) {
+            RenderableButton(title: step < 2 ? L.t("Devam", "Continue") : L.t("Başla", "Get started"), prominent: true, large: true) {
                 if step < 2 { step += 1 } else { finish() }
             }
             .keyboardShortcut(.defaultAction)
@@ -170,8 +198,29 @@ private struct PermissionRow: View {
             case .granted:
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Design.charging).font(.system(size: 18))
             case .action(let label, let action):
-                Button(label, action: action)
+                RenderableButton(title: label, action: action)
             }
+        }
+    }
+}
+
+/// Düğme; tanıtım videosu çizilirken (ImageRenderer AppKit düğmesini çizemez) SwiftUI taklidi.
+struct RenderableButton: View {
+    let title: String
+    var prominent = false
+    var large = false
+    let action: () -> Void
+
+    var body: some View {
+        if PreviewRenderer.isRendering {
+            Text(title)
+                .font(.system(size: large ? 13 : 12, weight: .medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, large ? 14 : 10)
+                .padding(.vertical, large ? 6 : 3)
+                .background(RoundedRectangle(cornerRadius: 6).fill(prominent ? Color.accentColor : Color.white.opacity(0.16)))
+        } else {
+            Button(title, action: action)
         }
     }
 }
