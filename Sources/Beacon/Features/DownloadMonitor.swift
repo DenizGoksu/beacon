@@ -5,8 +5,9 @@ import Combine
 ///
 /// Tarayıcılar ve AirDrop, indirdikleri dosya için macOS'a bir ilerleme (NSProgress)
 /// yayınlar; Finder'daki ilerleme çubukları da bunu kullanır. Beacon bu yayınlara
-/// abone olur; dosyaların içeriğini okumaz. Kum havuzu nedeniyle klasör bir kez
-/// seçilir ve salt okunur yer imiyle hatırlanır.
+/// abone olur; dosyaların içeriğini okumaz. Varsayılan olarak İndirilenler izlenir
+/// (salt okunur İndirilenler yetkisi); başka bir klasör seçilirse salt okunur yer
+/// imiyle hatırlanır.
 final class DownloadMonitor: ObservableObject {
     @Published private(set) var folder: URL?
 
@@ -45,28 +46,48 @@ final class DownloadMonitor: ObservableObject {
         open(url, saveBookmark: true)
     }
 
+    /// Seçilen klasörü unutur ve varsayılan İndirilenler'e döner.
     func forget() {
         stop()
-        folder?.stopAccessingSecurityScopedResource()
+        if isScoped { folder?.stopAccessingSecurityScopedResource() }
         folder = nil
         UserDefaults.standard.removeObject(forKey: defaultsKey)
+        openDefault()
+    }
+
+    /// Kullanıcının seçtiği klasör mü (yer imi), yoksa varsayılan İndirilenler mi.
+    private(set) var isScoped = false
+
+    /// Kum havuzundaki İndirilenler, kapsayıcıdaki gerçek klasöre giden bir kısayoldur.
+    static var defaultFolder: URL? {
+        FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.resolvingSymlinksInPath()
     }
 
     private func restore() {
-        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else { return }
+        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else { return openDefault() }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil,
                                  bookmarkDataIsStale: &stale) else {
             UserDefaults.standard.removeObject(forKey: defaultsKey)
-            return
+            return openDefault()
         }
         open(url, saveBookmark: stale)
     }
 
+    private func openDefault() {
+        guard let url = Self.defaultFolder,
+              FileManager.default.isReadableFile(atPath: url.path) else { return }
+        stop()
+        isScoped = false
+        folder = url
+        subscribe(to: url)
+    }
+
     private func open(_ url: URL, saveBookmark: Bool) {
         stop()
-        folder?.stopAccessingSecurityScopedResource()
-        guard url.startAccessingSecurityScopedResource() else { return }
+        if isScoped { folder?.stopAccessingSecurityScopedResource() }
+        guard url.startAccessingSecurityScopedResource() else { return openDefault() }
+        isScoped = true
         if saveBookmark, let data = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
                                                           includingResourceValuesForKeys: nil, relativeTo: nil) {
             UserDefaults.standard.set(data, forKey: defaultsKey)

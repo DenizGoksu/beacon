@@ -63,7 +63,9 @@ final class AirDropMonitor {
 
     /// Aktarım sürerken dosya büyür; boyutu bir saniye boyunca değişmeyince gelmiş sayılır.
     private func check(_ url: URL, attempt: Int, lastSize: Int64) {
-        guard url.deletingLastPathComponent() == folder, Self.isRecentAirDrop(url) else { return }
+        // URL karşılaştırması sondaki "/" yüzünden aynı klasörü farklı sayabilir; yollar karşılaştırılır.
+        guard let folder, url.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path,
+              Self.isRecentAirDrop(url) else { return }
         let size = Self.size(of: url)
         if size >= 0 && size == lastSize {
             enqueue(url)
@@ -98,6 +100,13 @@ final class AirDropMonitor {
     nonisolated static func isRecentAirDrop(_ url: URL, now: Date = Date()) -> Bool {
         guard let value = xattr("com.apple.quarantine", of: url) else { return false }
         return isRecentAirDrop(quarantine: value, now: now)
+    }
+
+    /// Yaşına bakmadan: dosya AirDrop ile mi gelmiş (yalnızca kendi kendini sınama için).
+    nonisolated static func hasAirDropTag(_ url: URL) -> Bool {
+        guard let value = xattr("com.apple.quarantine", of: url) else { return false }
+        let fields = value.split(separator: ";", omittingEmptySubsequences: false)
+        return fields.count >= 3 && fields[2].lowercased() == "sharingd"
     }
 
     nonisolated static func isRecentAirDrop(quarantine value: String, now: Date = Date()) -> Bool {

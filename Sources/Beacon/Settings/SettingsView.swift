@@ -464,8 +464,8 @@ private struct ActivitiesPage: View {
                 Toggle(L.t("AirDrop ile gelen dosyalar", "Files received via AirDrop"), isOn: $prefs.showAirDropActivity)
                 if downloads.folder == nil && (prefs.showDownloadActivity || prefs.showAirDropActivity) {
                     // Kum havuzu: klasör seçilmeden ikisi de çalışamaz; sessizce kapalı kalmasın.
-                    Label(L.t("Bunlar için İndirilenler klasörünü bir kez seçmen gerekiyor.",
-                              "Choose your Downloads folder once for these to work."),
+                    Label(L.t("İndirilenler klasörü okunamadı; bunlar için klasörü seç.",
+                              "Couldn't read your Downloads folder; choose it for these to work."),
                           systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                         .font(.callout)
@@ -474,8 +474,8 @@ private struct ActivitiesPage: View {
                     HStack {
                         Text(downloads.folder?.lastPathComponent ?? L.t("Seçilmedi", "Not chosen")).foregroundStyle(.secondary)
                         Button(downloads.folder == nil ? L.t("Seç…", "Choose…") : L.t("Değiştir…", "Change…")) { downloads.chooseFolder() }
-                        if downloads.folder != nil {
-                            Button(L.t("Unut", "Forget")) { downloads.forget() }
+                        if downloads.isScoped {
+                            Button(L.t("Varsayılana dön", "Use default")) { downloads.forget() }
                         }
                     }
                 }

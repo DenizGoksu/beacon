@@ -327,3 +327,51 @@ final class ClipboardStackTests: XCTestCase {
         XCTAssertEqual(ClipboardCard.age(of: now.addingTimeInterval(-3700), now: now), "1 sa")
     }
 }
+
+@MainActor
+final class AirDropMonitorTests: XCTestCase {
+    private func makeFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("airdrop-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        return folder
+    }
+
+    private func drop(_ name: String, in folder: URL, agent: String) throws {
+        let url = folder.appendingPathComponent(name)
+        try Data(repeating: 7, count: 2048).write(to: url)
+        let stamp = String(UInt64(Date().timeIntervalSince1970), radix: 16)
+        let value = "0081;\(stamp);\(agent);\(UUID().uuidString)"
+        let result = url.withUnsafeFileSystemRepresentation { path in
+            setxattr(path!, "com.apple.quarantine", value, value.utf8.count, 0, 0)
+        }
+        XCTAssertEqual(result, 0)
+    }
+
+    /// Klasöre yeni bir AirDrop dosyası düşünce kart açılır.
+    func testDetectsNewAirDropFile() throws {
+        let folder = try makeFolder()
+        let monitor = AirDropMonitor()
+        let received = expectation(description: "AirDrop fark edildi")
+        var files: [URL] = []
+        monitor.onReceive = { urls in files = urls; received.fulfill() }
+        monitor.watch(folder)
+        try drop("IMG_0001.jpg", in: folder, agent: "sharingd")
+        wait(for: [received], timeout: 8)
+        XCTAssertEqual(files.map(\.lastPathComponent), ["IMG_0001.jpg"])
+        monitor.stop()
+    }
+
+    /// Tarayıcıdan inen dosya AirDrop sayılmaz.
+    func testIgnoresBrowserDownload() throws {
+        let folder = try makeFolder()
+        let monitor = AirDropMonitor()
+        let none = expectation(description: "AirDrop yok")
+        none.isInverted = true
+        monitor.onReceive = { _ in none.fulfill() }
+        monitor.watch(folder)
+        try drop("report.pdf", in: folder, agent: "Chrome")
+        wait(for: [none], timeout: 4)
+        monitor.stop()
+    }
+}

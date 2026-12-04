@@ -22,6 +22,10 @@ enum SelfTest {
         for source in PlayerSource.allCases {
             line(true, "\(source.displayName): kurulu=\(source.isInstalled) açık=\(source.isRunning)")
         }
+        let downloads = DownloadMonitor.defaultFolder
+        let names = downloads.flatMap { try? FileManager.default.contentsOfDirectory(atPath: $0.path) } ?? []
+        let airDrops = names.filter { AirDropMonitor.hasAirDropTag(downloads!.appendingPathComponent($0)) }
+        line(!names.isEmpty, "İndirilenler: \(downloads?.path ?? "yok"), \(names.count) öğe okunabildi, AirDrop etiketli: \(airDrops.count)")
         line(Calculator.evaluate("128*3,5") == 448, "Hesap makinesi: 128*3,5 = \(Calculator.evaluate("128*3,5").map(Calculator.format) ?? "?")")
     }
 }
