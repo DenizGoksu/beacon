@@ -9,8 +9,9 @@ ile ilet; herkese açık issue açma.
 ## Design / Tasarım
 
 - **Sandboxed app.** Beacon runs in the macOS App Sandbox with only the entitlements
-  it needs (Apple Events limited to Spotify and Music, read-only user-selected
-  folders, calendar, camera, microphone, outgoing network).
+  it needs: Apple Events limited to Spotify and Music; read-only access to Downloads
+  (to notice AirDrop and download progress) and to folders you pick; calendar,
+  camera, microphone, Bluetooth and outgoing network.
 - **Helper service.** Brightness and headphone battery are read by a small XPC
   service inside the app bundle. It only accepts connections from Beacon signed with
   the same certificate (Developer ID team, local certificate, or — for ad-hoc
