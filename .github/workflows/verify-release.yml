@@ -1,0 +1,46 @@
+# Bir sürüm yayınlanınca DMG'yi GitHub'dan indirip herkese açık bir kayıtla doğrular:
+# SHA-256 özeti tutuyor mu, Beacon'ın Developer ID'siyle imzalı mı, Apple onay damgası
+# (notarization) var mı, Gatekeeper kabul ediyor mu. Sürümler sahibinin Mac'inde
+# derlenip imzalanır (scripts/release.sh); bu iş indirilen dosyayı bağımsızca denetler.
+name: Sürüm doğrulama
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiket (ör. v0.7.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-26
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      TEAM: J2Y83JDQS3
+    steps:
+      - name: İndir
+        run: |
+          version="${TAG#v}"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "Beacon-$version.dmg*" --dir dl
+          ls -la dl
+      - name: SHA-256
+        run: cd dl && shasum -a 256 -c Beacon-*.dmg.sha256
+      - name: İmza ve notarization
+        run: |
+          dmg="$(ls dl/Beacon-*.dmg)"
+          xcrun stapler validate "$dmg"
+          spctl -a -vv -t open --context context:primary-signature "$dmg"
+          mnt="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
+          codesign --verify --deep --strict -vv "$mnt/Beacon.app"
+          codesign -dvv "$mnt/Beacon.app" 2>&1 | tee sig.txt
+          grep -q "TeamIdentifier=$TEAM" sig.txt
+          grep -q "flags=.*runtime" sig.txt
+          spctl -a -vv -t exec "$mnt/Beacon.app"
+          hdiutil detach "$mnt" >/dev/null
