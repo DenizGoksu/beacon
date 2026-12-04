@@ -1,9 +1,9 @@
-# Çekme isteklerinde ve elle başlatınca derler, testleri çalıştırır.
-# Depo gizliyken macOS dakikaları kotadan düştüğü için her gönderimde çalışmaz;
-# depo herkese açılınca `push: branches: [main]` eklenecek.
+# main'e her gönderimde, çekme isteklerinde ve elle başlatınca derler, testleri çalıştırır.
 name: Derleme
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
