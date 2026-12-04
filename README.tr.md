@@ -1,4 +1,8 @@
 <p align="center">
+  🇬🇧 <a href="README.md"><b>English</b></a> &nbsp;·&nbsp; 🇹🇷 <b>Türkçe</b>
+</p>
+
+<p align="center">
   <img src="docs/media/beacon-tr.gif" alt="Beacon: MacBook çentiğinde müzik, AirPods şarjı, AirDrop ve yapay zeka asistanı" width="720">
 </p>
 
@@ -8,8 +12,7 @@
   <b>MacBook çentiği için ücretsiz ve açık kaynak Dynamic Island.</b><br>
   <a href="../../releases/latest"><b>İndir</b></a> ·
   <a href="#kurulum">Kurulum</a> ·
-  <a href="#gizlilik">Gizlilik</a> ·
-  <a href="README.md">English</a>
+  <a href="#gizlilik">Gizlilik</a>
 </p>
 
 <p align="center">

@@ -1,4 +1,8 @@
 <p align="center">
+  🇬🇧 <b>English</b> &nbsp;·&nbsp; 🇹🇷 <a href="README.tr.md"><b>Türkçe için tıklayın</b></a>
+</p>
+
+<p align="center">
   <img src="docs/media/beacon-en.gif" alt="Beacon: music, AirPods battery, AirDrop and an AI assistant in the MacBook notch" width="720">
 </p>
 
@@ -8,8 +12,7 @@
   <b>A free, open-source Dynamic Island for your MacBook's notch.</b><br>
   <a href="../../releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
-  <a href="#privacy">Privacy</a> ·
-  <a href="README.tr.md">Türkçe</a>
+  <a href="#privacy">Privacy</a>
 </p>
 
 <p align="center">
