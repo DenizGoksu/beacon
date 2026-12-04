@@ -114,6 +114,13 @@ Xcode 26 / Swift 6.2 ya da sonrası gerekir. Sürümler [`scripts/release.sh`](s
 imzalanır ve notarize edilir. Yayınlanan her DMG, özetini, imzasını ve Apple onayını denetleyen
 [herkese açık bir iş akışıyla](.github/workflows/verify-release.yml) doğrulanır.
 
+## İletişim
+
+Geliştiren: **Murat Deniz Demir** · [muratdenizdemir.dev@gmail.com](mailto:muratdenizdemir.dev@gmail.com) ·
+[GitHub](https://github.com/DenizGoksu)
+
+Hata ve fikirler için lütfen [issue aç](../../issues/new/choose), böylece başkaları da takip edebilir.
+
 ## Lisans
 
 [MIT](LICENSE) © 2026 Murat Deniz Demir

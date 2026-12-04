@@ -115,6 +115,13 @@ Requires Xcode 26 / Swift 6.2 or later. Releases are built, signed and notarized
 [`scripts/release.sh`](scripts/release.sh). Each published DMG is then checked by a
 [public workflow](.github/workflows/verify-release.yml) that verifies its checksum, signature and notarization.
 
+## Contact
+
+Made by **Murat Deniz Demir** · [muratdenizdemir.dev@gmail.com](mailto:muratdenizdemir.dev@gmail.com) ·
+[GitHub](https://github.com/DenizGoksu)
+
+For bugs and ideas, please [open an issue](../../issues/new/choose) so others can follow along too.
+
 ## License
 
 [MIT](LICENSE) © 2026 Murat Deniz Demir

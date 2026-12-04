@@ -6,6 +6,8 @@ reporting) on this repository. Don't open a public issue for security problems.
 **Bildirim:** güvenlik açıklarını bu depodaki *Report a vulnerability* (özel bildirim)
 ile ilet; herkese açık issue açma.
 
+If that doesn't work for you / Bu mümkün değilse: muratdenizdemir.dev@gmail.com
+
 ## Design / Tasarım
 
 - **Sandboxed app.** Beacon runs in the macOS App Sandbox with only the entitlements
